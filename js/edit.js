@@ -186,6 +186,7 @@
     edits.push(e);
     editPtr++;
     if (editPtr === 1) $editList.classList.add("show");
+    LOS.autosave?.touch(e.url); // every edit restarts this photo's cooldown
     renderOverlay();
     updateEditUI();
   }
@@ -195,6 +196,7 @@
     editPtr--;
     const e = edits[editPtr];
     applyPos(e.url, e.kind, e.from);
+    LOS.autosave?.touch(e.url);
     renderOverlay();
     updateEditUI();
   }
@@ -204,6 +206,7 @@
     const e = edits[editPtr];
     editPtr++;
     applyPos(e.url, e.kind, e.to);
+    LOS.autosave?.touch(e.url);
     renderOverlay();
     updateEditUI();
   }
@@ -227,6 +230,7 @@
       pos = rec ? (e.kind === "camera" ? rec.origCam : rec.origObj) : null;
     }
     applyPos(e.url, e.kind, pos);
+    LOS.autosave?.touch(e.url);
     clearHighlight();
     renderOverlay();
     updateEditUI();
@@ -238,6 +242,16 @@
     edits.length = editPtr;
     edits = edits.filter((e) => !savedUrls.has(e.url));
     editPtr = edits.length;
+  }
+
+  /** Drop exactly these edit objects (the ones a save included). Edits made
+      while that save ran stay, so they can still be undone and saved. */
+  function dropEdits(list) {
+    const drop = new Set(list);
+    if (!drop.size) return;
+    const before = edits.slice(0, editPtr).filter((e) => !drop.has(e)).length;
+    edits = edits.filter((e) => !drop.has(e));
+    editPtr = before;
   }
 
   /** This photo's applied edits, oldest first, as {index, edit} pairs (for the
@@ -332,7 +346,7 @@
     $editToggle.classList.toggle("active", editMode);
     document.getElementById("edit-btn")?.classList.toggle("active", editMode);
     $editCount.textContent = U.plural(n, "edit");
-    $editRemind.textContent = n ? "unsaved — click Save" : "";
+    updateRemind();
     $editUndo.disabled = !n;
     $editRedo.disabled = editPtr >= edits.length;
 
@@ -368,6 +382,16 @@
 
     renderEditList();
     LOS.tray.refreshMeta(); // placements / undo / redo / saves change the tray badges
+  }
+
+  /** "unsaved — click Save", or the autosave countdown when that's on. */
+  function updateRemind() {
+    const dirtyN = LOS.store.dirtyRecs().length;
+    const s = LOS.autosave?.isOn() ? LOS.autosave.nextIn() : null;
+    $editRemind.textContent = !dirtyN ? ""
+      : LOS.save.isSaving() ? "saving…"
+      : s !== null ? `autosave in ${s} s`
+      : "unsaved — click Save";
   }
 
   function renderEditList() {
@@ -454,10 +478,10 @@
     startPlacing, cancelPlacing, placeSelected,
     isPlacing: () => !!placing,
     // undo/redo
-    undo, redo, removeEdit, dropEditsFor, editsFor,
+    undo, redo, removeEdit, dropEditsFor, dropEdits, editsFor,
     editCount: () => edits.length,
     // overlay + UI
-    renderOverlay, updateEditUI,
+    renderOverlay, updateEditUI, updateRemind,
     isOverlayShown: () => showEdits,
   };
 })();

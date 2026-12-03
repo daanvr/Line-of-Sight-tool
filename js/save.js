@@ -135,7 +135,9 @@
   }
 
   // ---- Saving one photo (wikitext via the Core REST API) -------------------------------
-  async function savePhotoEdits(rec, token) {
+  /** Save one photo. `snap` is the state captured when the save started:
+      edits made while it runs (autosave!) must not slip in half-way. */
+  async function savePhotoEdits(rec, token, snap) {
     const endpoint = C.REST_API + encodeURIComponent(rec.title);
     const headers = {
       "Authorization": `Bearer ${token}`,
@@ -146,15 +148,16 @@
     const page = await g.json();
     let text = page.source;
     const parts = [], descs = [];
-    if (LOS.store.posChanged(rec.cam, rec.origCam)) {
-      text = applyLocToWikitext(text, "camera", rec.cam);
+    // A location can be moved or added here, never removed (no position = nothing to write).
+    if (snap.cam && LOS.store.posChanged(snap.cam, snap.origCam)) {
+      text = applyLocToWikitext(text, "camera", snap.cam);
       parts.push("camera");
-      descs.push(describeEdit("camera", rec.origCam, rec.cam));
+      descs.push(describeEdit("camera", snap.origCam, snap.cam));
     }
-    if (LOS.store.posChanged(rec.obj, rec.origObj)) {
-      text = applyLocToWikitext(text, "object", rec.obj);
+    if (snap.obj && LOS.store.posChanged(snap.obj, snap.origObj)) {
+      text = applyLocToWikitext(text, "object", snap.obj);
       parts.push("object");
-      descs.push(describeEdit("object", rec.origObj, rec.obj));
+      descs.push(describeEdit("object", snap.origObj, snap.obj));
     }
     if (!parts.length) return;
     const r = await fetch(endpoint, {
@@ -175,7 +178,7 @@
       throw new Error(msg);
     }
     // Keep the structured data (SDC) in sync with the wikitext templates.
-    if (rec.pageId) await saveSDCEdits(rec, token, parts);
+    if (rec.pageId) await saveSDCEdits(rec, token, parts, snap);
   }
 
   // ---- Structured data (SDC) — action API, authenticated CORS ---------------------------
@@ -199,7 +202,7 @@
     return j;
   }
 
-  async function saveSDCEdits(rec, token, parts) {
+  async function saveSDCEdits(rec, token, parts, snap) {
     const mid = `M${rec.pageId}`;
     const eJ = await sdcCall(`action=wbgetentities&ids=${mid}&props=claims&format=json`, token);
     const ent = eJ.entities && eJ.entities[mid];
@@ -212,7 +215,7 @@
 
     for (const kind of parts) {
       const prop = kind === "camera" ? SDC_CAMERA_PROP : SDC_OBJECT_PROP;
-      const pos = kind === "camera" ? rec.cam : rec.obj;
+      const pos = kind === "camera" ? snap.cam : snap.obj;
       const coord = {
         latitude: +pos[1].toFixed(6),
         longitude: +pos[0].toFixed(6),
@@ -348,27 +351,7 @@
     const dirty = LOS.store.dirtyRecs();
     if (!dirty.length) return;
     clearRetryTimer(); // a manual save supersedes any countdown
-    saving = true;
-    LOS.edit.updateEditUI();
-    const savedUrls = new Set(), failures = [];
-    for (let i = 0; i < dirty.length; i++) {
-      const rec = dirty[i];
-      LOS.status.set(`Saving ${i + 1}/${dirty.length} — ${U.prettyTitle(rec.title)}`, true);
-      try {
-        await savePhotoEdits(rec, token);
-        rec.origCam = rec.cam && rec.cam.slice(); // saved: this is the new baseline
-        rec.origObj = rec.obj && rec.obj.slice();
-        LOS.store.rebuildPhotoFeatures(rec);      // drop the edited flag → filters apply again
-        savedUrls.add(rec.url);
-      } catch (err) {
-        failures.push(`${U.prettyTitle(rec.title)}: ${err.message}`);
-      }
-    }
-    // Saved photos leave the undo stack; failed ones keep their edits.
-    LOS.edit.dropEditsFor(savedUrls);
-    saving = false;
-    LOS.edit.renderOverlay();
-    LOS.edit.updateEditUI();
+    const { savedUrls, failures } = await saveRecs(dirty, token);
     if (failures.length) {
       onSaveFailure();
       LOS.status.set(
@@ -382,13 +365,67 @@
     }
   }
 
+  /** The shared save loop (Save button + autosave). Each photo is saved as it
+      was when its save started; the edits that made up that state leave the
+      undo stack. A photo edited again mid-save stays unsaved for the rest. */
+  async function saveRecs(recs, token, auto) {
+    saving = true;
+    LOS.edit.updateEditUI();
+    const savedUrls = new Set(), failures = [];
+    for (let i = 0; i < recs.length; i++) {
+      const rec = recs[i];
+      const snap = {
+        cam: rec.cam && rec.cam.slice(), obj: rec.obj && rec.obj.slice(),
+        origCam: rec.origCam && rec.origCam.slice(), origObj: rec.origObj && rec.origObj.slice(),
+      };
+      const included = LOS.edit.editsFor(rec.url).map((x) => x.edit);
+      LOS.status.set(`${auto ? "Autosaving" : "Saving"} ${recs.length > 1 ? `${i + 1}/${recs.length} — ` : ""}${U.prettyTitle(rec.title)}`, true);
+      try {
+        await savePhotoEdits(rec, token, snap);
+        rec.origCam = snap.cam; // saved: this is the new baseline
+        rec.origObj = snap.obj;
+        LOS.store.rebuildPhotoFeatures(rec); // drop the edited flag → filters apply again
+        LOS.edit.dropEdits(included);
+        savedUrls.add(rec.url);
+        if (LOS.store.recDirty(rec)) LOS.autosave?.touch(rec.url); // moved again while saving
+        else LOS.autosave?.cancel(rec.url, true);
+      } catch (err) {
+        failures.push(`${U.prettyTitle(rec.title)}: ${err.message}`);
+      }
+    }
+    saving = false;
+    LOS.edit.renderOverlay();
+    LOS.edit.updateEditUI();
+    return { savedUrls, failures };
+  }
+
+  /** Autosave: save these photos without the sign-in popup or the manual
+      retry chain. Returns null if another save is running. */
+  async function saveAuto(recs) {
+    if (saving) return null;
+    const token = await LOS.auth.getToken();
+    if (!token) {
+      LOS.status.set("Autosave: sign-in expired — click Save to sign in again", false);
+      return { savedUrls: new Set(), failures: ["no sign-in"] };
+    }
+    if (saving) return null;
+    const res = await saveRecs(recs, token, true);
+    if (res.failures.length) {
+      LOS.status.set(`Autosave failed — ${res.failures[0]}`, false);
+      console.warn("Autosave failures:", res.failures);
+    } else {
+      LOS.status.set(`Autosaved ${recs.length === 1 ? U.prettyTitle(recs[0].title) : U.plural(res.savedUrls.size, "photo")} ✓`, false);
+    }
+    return res;
+  }
+
   function init() {
     document.getElementById("save-btn").addEventListener("click", saveEdits);
     $retryBtn.addEventListener("click", () => { clearRetryTimer(); saveEdits(); });
   }
 
   LOS.save = {
-    init, saveEdits,
+    init, saveEdits, saveAuto,
     ensureToken, actionPost, markLocationNotApplicable,
     isSaving: () => saving,
     hasToken: () => LOS.auth.hasSession(),

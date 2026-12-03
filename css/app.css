@@ -352,6 +352,14 @@ html, body {
 #editbar .count .remind { display: block; font-size: 9.5px; color: #ffb454; }
 #editbar label.show-edits { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; cursor: pointer; }
 #editbar label.show-edits input { accent-color: var(--edit); }
+#editbar label.autosave { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; cursor: pointer; }
+#editbar label.autosave input { accent-color: var(--edit); margin: 0; }
+#editbar label.autosave select {
+  background: transparent; color: inherit; border: 1px solid var(--panel-border);
+  border-radius: 5px; font: inherit; padding: 1px 2px; cursor: pointer;
+}
+#editbar label.autosave select option { background: #1b1f27; color: #eee; }
+#editbar label.autosave.on { color: #ffb454; }
 #editbar #save-btn {
   border: 1px solid var(--panel-border);
   border-radius: 999px;

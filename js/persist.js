@@ -40,6 +40,10 @@
           if (s2.trayFilter[k] !== undefined) settings.trayFilter[k] = s2.trayFilter[k];
         }
       }
+      if (s2.autosave && typeof s2.autosave === "object") {
+        if (typeof s2.autosave.on === "boolean") settings.autosave.on = s2.autosave.on;
+        if (Number.isFinite(s2.autosave.delay)) settings.autosave.delay = s2.autosave.delay;
+      }
       if (Array.isArray(s2.history)) {
         restored.history = s2.history.filter((h) => h && typeof h.url === "string" && typeof h.title === "string");
       }
@@ -116,6 +120,7 @@
         linesMigrated: true,
         follow: LOS.settings.follow,
         trayFilter: LOS.settings.trayFilter,
+        autosave: LOS.settings.autosave,
         history: LOS.history ? LOS.history.list().slice(-100) : [],
         seenVersion: LOS.versionUI ? LOS.versionUI.seenVersion() : null,
       }));

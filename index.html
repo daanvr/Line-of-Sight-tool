@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://commons.wikimedia.org" />
   <link rel="preconnect" href="https://commons.wikimedia.org" crossorigin />
 
-  <link rel="stylesheet" href="css/app.css?v=1.0.1" />
+  <link rel="stylesheet" href="css/app.css?v=1.1.0" />
 </head>
 <body>
   <div id="map"></div>
@@ -54,6 +54,7 @@
     <button class="ico" id="edit-redo" title="Redo (⇧⌘Z)" disabled>↷</button>
     <button class="ico" id="edit-list-btn" title="Show the edit list">☰</button>
     <label class="show-edits" title="Show all edits on the map (original → new)"><input type="checkbox" id="edit-show" checked>edits</label>
+    <label class="autosave" id="autosave" title="Save a photo automatically once it has had no new edits for this long: only the end result is saved, as one edit. Needs a sign-in (click Save once)."><input type="checkbox" id="autosave-on">auto<select id="autosave-delay" aria-label="Autosave cooldown"></select></label>
     <button id="save-btn" disabled>Save</button>
     <button id="retry-btn" title="Retry the failed save">Try again</button>
     <button class="ico" id="auth-btn" style="display:none" title="Sign out">👤</button>
@@ -141,31 +142,32 @@
   <!-- App modules (classic scripts so file:// still works — no build step).
        util/config/status first, main.js last; everything else talks through
        the LOS namespace at call time, so relative order barely matters. -->
-  <script src="js/util.js?v=1.0.1"></script>
-  <script src="js/version.js?v=1.0.1"></script>
-  <script src="js/config.js?v=1.0.1"></script>
-  <script src="js/status.js?v=1.0.1"></script>
-  <script src="js/images.js?v=1.0.1"></script>
-  <script src="js/api.js?v=1.0.1"></script>
-  <script src="js/store.js?v=1.0.1"></script>
-  <script src="js/persist.js?v=1.0.1"></script>
-  <script src="js/history.js?v=1.0.1"></script>
-  <script src="js/geoneed.js?v=1.0.1"></script>
-  <script src="js/viewer.js?v=1.0.1"></script>
-  <script src="js/tray.js?v=1.0.1"></script>
-  <script src="js/locate.js?v=1.0.1"></script>
-  <script src="js/categories.js?v=1.0.1"></script>
-  <script src="js/gallery.js?v=1.0.1"></script>
-  <script src="js/select.js?v=1.0.1"></script>
-  <script src="js/edit.js?v=1.0.1"></script>
-  <script src="js/auth.js?v=1.0.1"></script>
-  <script src="js/save.js?v=1.0.1"></script>
-  <script src="js/tickets.js?v=1.0.1"></script>
-  <script src="js/versionui.js?v=1.0.1"></script>
-  <script src="js/ctxmenu.js?v=1.0.1"></script>
-  <script src="js/panel.js?v=1.0.1"></script>
-  <script src="js/map.js?v=1.0.1"></script>
-  <script src="js/keys.js?v=1.0.1"></script>
-  <script src="js/main.js?v=1.0.1"></script>
+  <script src="js/util.js?v=1.1.0"></script>
+  <script src="js/version.js?v=1.1.0"></script>
+  <script src="js/config.js?v=1.1.0"></script>
+  <script src="js/status.js?v=1.1.0"></script>
+  <script src="js/images.js?v=1.1.0"></script>
+  <script src="js/api.js?v=1.1.0"></script>
+  <script src="js/store.js?v=1.1.0"></script>
+  <script src="js/persist.js?v=1.1.0"></script>
+  <script src="js/history.js?v=1.1.0"></script>
+  <script src="js/geoneed.js?v=1.1.0"></script>
+  <script src="js/viewer.js?v=1.1.0"></script>
+  <script src="js/tray.js?v=1.1.0"></script>
+  <script src="js/locate.js?v=1.1.0"></script>
+  <script src="js/categories.js?v=1.1.0"></script>
+  <script src="js/gallery.js?v=1.1.0"></script>
+  <script src="js/select.js?v=1.1.0"></script>
+  <script src="js/edit.js?v=1.1.0"></script>
+  <script src="js/auth.js?v=1.1.0"></script>
+  <script src="js/save.js?v=1.1.0"></script>
+  <script src="js/autosave.js?v=1.1.0"></script>
+  <script src="js/tickets.js?v=1.1.0"></script>
+  <script src="js/versionui.js?v=1.1.0"></script>
+  <script src="js/ctxmenu.js?v=1.1.0"></script>
+  <script src="js/panel.js?v=1.1.0"></script>
+  <script src="js/map.js?v=1.1.0"></script>
+  <script src="js/keys.js?v=1.1.0"></script>
+  <script src="js/main.js?v=1.1.0"></script>
 </body>
 </html>

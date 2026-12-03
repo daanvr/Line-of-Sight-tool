@@ -103,6 +103,7 @@
   LOS.edit.init();
   LOS.auth.init();
   LOS.save.init();
+  LOS.autosave.init();
   LOS.ctxmenu.init();
   LOS.keys.init();
 

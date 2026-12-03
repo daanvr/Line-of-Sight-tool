@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.0.1** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.1.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -90,7 +90,10 @@ classic scripts so opening the file directly (no server) still works.
   highlight it on the map, click to fly there — an edge arrow with the distance points the way
   when it's off-screen, ↩ to undo just that one), every unsaved change is drawn in pink with a
   dashed line from the original spot, the Save button gets louder as unsaved edits pile up, and
-  closing the tab with unsaved edits asks for confirmation. Saving updates **both** the wikitext
+  closing the tab with unsaved edits asks for confirmation. **Autosave** (the "auto" switch
+  in the edit bar, off by default) saves a photo once it has had no new edits for 10 s … 5 min:
+  every move, undo or redo restarts that photo's cooldown, and only the end result is saved,
+  as one edit. Saving updates **both** the wikitext
   templates (`{{Location dec}}` / `{{Object location dec}}`, via the MediaWiki REST API) **and**
   the structured data statements (SDC `P1259` point of view / `P9149` depicted place, via the
   action API) with an OAuth token. Edit summaries say what changed and how far (e.g.
@@ -249,6 +252,7 @@ preload any `?files=` photos).
 | `js/edit.js` | edit mode: drag, click-to-place, undo/redo, overlay, edit list |
 | `js/auth.js` | Wikimedia OAuth 2.0 sign-in (PKCE popup flow, token refresh) |
 | `js/save.js` | writing to Commons: wikitext templates, SDC statements, retry |
+| `js/autosave.js` | autosave with a per-photo cooldown (only the end result is saved) |
 | `js/ctxmenu.js` | the right-click menus |
 | `js/keys.js` | the global keyboard router |
 

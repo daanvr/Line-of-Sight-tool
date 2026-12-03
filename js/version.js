@@ -10,10 +10,19 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.0.1";
+  const VERSION = "1.1.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.1.0", date: "2026-12-03", archived: true,
+      title: "Autosave with a cooldown (the first wish)",
+      changes: [
+        "Autosave: switch on “auto” in the edit bar and pick a cooldown (10 s … 5 min). A photo is saved once it has had no new edits for that long. Only the end result is saved, as one edit, not the steps in between.",
+        "Every move, undo or redo restarts that photo's cooldown; the edit bar counts down to the next autosave.",
+        "An edit made while a save is running is no longer marked as saved; it stays unsaved (and can still be undone) until the next save.",
+      ],
+    },
     {
       v: "1.0.1", date: "2026-12-03", archived: true,
       title: "Photos load reliably on the first visit",

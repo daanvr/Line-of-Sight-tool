@@ -93,5 +93,8 @@
     // Photo-list filters: cam/obj = "any" | "has" | "missing"; hideNotNeeded
     // hides photos estimated not to need a location.
     trayFilter: { cam: "any", obj: "any", hideNotNeeded: false },
+    // Autosave edits once a photo has had no new edits for `delay` seconds
+    // (off by default: it writes to Commons on your behalf).
+    autosave: { on: false, delay: 30 },
   };
 })();

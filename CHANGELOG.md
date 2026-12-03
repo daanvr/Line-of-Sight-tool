@@ -7,6 +7,20 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.1.0 — 2026-12-03
+
+**Autosave with a cooldown**: the first wish filed through the tool
+([A autosave cooldown](https://commons.wikimedia.org/wiki/User:Daanvr/Line_of_Sight_tool/Tickets#A_autosave_cooldown)).
+
+- Switch on **auto** in the edit bar and pick a cooldown (10 s, 30 s, 1 min,
+  2 min, 5 min). A photo is saved once it has had no new edits for that long.
+  Only the end result is saved, as one edit, not the steps in between.
+- Every move, undo or redo restarts that photo's cooldown; the edit bar counts
+  down to the next autosave. Off by default, remembered in the browser; needs a
+  sign-in (click Save once).
+- Saving is now snapshot-based: an edit made while a save is running stays
+  unsaved (and undoable) instead of being marked as saved.
+
 ## 1.0.1 — 2026-12-03
 
 - A busy Commons API no longer shows up as "0 photos" on the first visit: the

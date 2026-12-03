@@ -182,7 +182,8 @@
       action: "query",
       format: "json",
       origin: "*",  // CORS for anonymous reads
-      maxlag: "5",  // be polite to the API
+      // No maxlag: it's meant for bots; on an interactive read it only turns
+      // server lag into errors (Manual:Maxlag).
       prop: "coordinates",
       coprop: "type|name",
       coprimary: "all",
@@ -210,15 +211,26 @@
       });
   }
 
+  let retryCount = 0;
+  const RETRY_DELAYS = [2000, 5000, 10000];
+
   function process(data) {
-    // maxlag / transient API errors come back as {error} — retry once shortly
-    // instead of reporting "0 photos".
-    if (data && data.error && !process.retried) {
-      process.retried = true;
-      setTimeout(() => { load(); }, 2500);
+    // Transient API errors (lag, rate limits) come back as {error}. Never show
+    // them as a photo count ("0 photos" on a first visit): retry with backoff.
+    if (!data || data.error) {
+      const code = data?.error?.code || "no response";
+      console.warn("Commons geosearch error:", code, data?.error?.info || "");
+      if (retryCount < RETRY_DELAYS.length) {
+        const wait = RETRY_DELAYS[retryCount++];
+        LOS.status.set(`Wikimedia Commons is busy (${code}), retrying in ${Math.round(wait / 1000)} s…`, true);
+        setTimeout(load, wait);
+      } else {
+        retryCount = 0;
+        LOS.status.set("Wikimedia Commons is busy: move the map to try again", false);
+      }
       return;
     }
-    process.retried = false;
+    retryCount = 0;
     const before = COLLECTIONS.map((fc) => fc.features.length);
     const pages = data?.query?.pages;
     if (pages) {

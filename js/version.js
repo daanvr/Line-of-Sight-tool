@@ -10,10 +10,19 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.0.1", date: "2026-12-03", archived: true,
+      title: "Photos load reliably on the first visit",
+      changes: [
+        "A busy Commons API no longer shows up as “0 photos”: the tool says Commons is busy and retries (2 s, 5 s, 10 s).",
+        "Map reads no longer send maxlag (meant for bots), so server lag doesn't turn into errors.",
+        "Wishes: wording corrected. Until the sign-in can create pages, a new wish is a section on the Tickets page.",
+      ],
+    },
     {
       v: "1.0.0", date: "2026-12-03", archived: true,
       title: "Gallery, uploader series, zoom, wishes & versions",
@@ -27,7 +36,7 @@
         "W / S walk back and forth through previously selected photos when the list is closed.",
         "Big photo: hover to see it at 100 %, click for 200 % (full resolution starts loading the moment the photo opens).",
         "Under the big photo: all categories (hidden ones folded away), depicted items and uploader links — each opens in the gallery.",
-        "Wishes: file a wish, follow its status and the discussion — stored as wiki pages under User:Daanvr/Line of Sight tool/Tickets on Commons.",
+        "Wishes: file a wish, follow its status and the discussion — stored on Commons under User:Daanvr/Line of Sight tool/Tickets.",
         "Version numbers, this changelog, and older versions you can go back to.",
         "The page tells you when a newer version is live.",
       ],

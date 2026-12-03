@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.0.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.0.1** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -61,10 +61,11 @@ classic scripts so opening the file directly (no server) still works.
   for **200 %**; the original file starts loading the moment the photo opens and the zoom
   stays inside the photo's frame. Below it: uploader (own work?), capture date, depicted
   items and every category (hidden ones folded away) — each opens in the gallery.
-- **Wishes & feedback** — file a wish, follow its status and discussion, comment. Each wish
-  is a wiki page under
+- **Wishes & feedback** — file a wish, follow its status and discussion, comment. Wishes live
+  under
   [User:Daanvr/Line of Sight tool/Tickets](https://commons.wikimedia.org/wiki/User:Daanvr/Line_of_Sight_tool/Tickets)
-  on Commons, written through the API with your Wikimedia sign-in.
+  on Commons (a section on that page, or its own subpage once the sign-in may create
+  pages; see below), written through the API with your Wikimedia sign-in.
 - **Versions** — the version badge next to the title opens the changelog and links to every
   archived version (`/versions/X.Y.Z/`), so you can go back to an earlier version; an open
   tab tells you when a newer version is live.

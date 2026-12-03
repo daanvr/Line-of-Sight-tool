@@ -1,0 +1,90 @@
+/* Line of Sight tool — version: the running version, the changelog, and the
+   list of archived versions a user can go back to.
+
+   Releasing (see README, "Versions"): bump VERSION here and in version.json,
+   add a CHANGELOG entry on top (also in CHANGELOG.md), then run
+   `tools/release.sh` which copies the app into versions/<VERSION>/ so it stays
+   reachable after the next release. The root of the site is always the
+   latest version; versions/X.Y.Z/ are frozen copies. */
+(function () {
+  "use strict";
+  const LOS = (window.LOS = window.LOS || {});
+
+  const VERSION = "1.0.1";
+
+  // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
+  const CHANGELOG = [
+    {
+      v: "1.0.1", date: "2026-12-03", archived: true,
+      title: "Photos load reliably on the first visit",
+      changes: [
+        "A busy Commons API no longer shows up as “0 photos”: the tool says Commons is busy and retries (2 s, 5 s, 10 s).",
+        "Map reads no longer send maxlag (meant for bots), so server lag doesn't turn into errors.",
+        "Wishes: wording corrected. Until the sign-in can create pages, a new wish is a section on the Tickets page.",
+      ],
+    },
+    {
+      v: "1.0.0", date: "2026-12-03", archived: true,
+      title: "Gallery, uploader series, zoom, wishes & versions",
+      changes: [
+        "Photo list: big camera / subject badges that are also the place/move buttons; filter the list on has / missing camera and subject location.",
+        "“Location not needed?” estimate per photo (Commons' hidden “Location not applicable” / “Location withheld” / “Location possible” categories, file type and category hints), with a filter to hide those photos and a one-click “mark as location not applicable”.",
+        "Gallery view: browse a category, a depicted item, the uploader's upload series, photos the uploader took around the same time, or files with the same name pattern — and add any of them to the list.",
+        "Same-uploader search: checks whether the uploader marked the photo as own work and finds their photos taken within a chosen time of this one.",
+        "Selected photo pulses on the map; F (or ⌖) flies to it; an edge pill points to it when it's off-screen; optional “follow selection” setting.",
+        "Blue line of sight is on by default.",
+        "W / S walk back and forth through previously selected photos when the list is closed.",
+        "Big photo: hover to see it at 100 %, click for 200 % (full resolution starts loading the moment the photo opens).",
+        "Under the big photo: all categories (hidden ones folded away), depicted items and uploader links — each opens in the gallery.",
+        "Wishes: file a wish, follow its status and the discussion — stored on Commons under User:Daanvr/Line of Sight tool/Tickets.",
+        "Version numbers, this changelog, and older versions you can go back to.",
+        "The page tells you when a newer version is live.",
+      ],
+    },
+    {
+      v: "0.5.0", date: "2026-07-14", archived: true,
+      title: "Shorter edit summaries",
+      changes: [
+        "Edit summaries carry a short M-id deep link back to the tool; no redundant attribution.",
+      ],
+    },
+    {
+      v: "0.4.0", date: "2026-07-14",
+      title: "Sign in from the browser",
+      changes: [
+        "Client-side OAuth 2.0 sign-in (PKCE) — saving works from any static host, GitHub Pages included.",
+        "Structured data (SDC) saved alongside the wikitext templates.",
+      ],
+    },
+    {
+      v: "0.3.0", date: "2026-07-14",
+      title: "Edit mode, photo list, category search",
+      changes: [
+        "Edit mode: drag or click-to-place camera and subject locations, undo/redo, edit list.",
+        "Photo list (tray), hidden photos, category search with counts.",
+        "Code split into small modules.",
+      ],
+    },
+    {
+      v: "0.2.0", date: "2026-06-24",
+      title: "Remembers your session",
+      changes: ["UI state persisted in the browser; panel collapsed by default."],
+    },
+    {
+      v: "0.1.0", date: "2026-06-24",
+      title: "First version",
+      changes: ["Wikimedia Commons photos as direction cones on 3D terrain."],
+    },
+  ];
+
+  /** Running inside versions/X.Y.Z/? → that archived version's number. */
+  const archivedMatch = /\/versions\/([^/]+)\//.exec(location.pathname);
+  const siteRoot = () => location.href.replace(/\/versions\/[^/]+\/.*$/, "/").replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+
+  LOS.version = {
+    VERSION, CHANGELOG,
+    isArchived: !!archivedMatch,
+    siteRoot,
+    archiveUrl: (v) => `${siteRoot()}versions/${v}/`,
+  };
+})();

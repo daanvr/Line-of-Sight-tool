@@ -7,6 +7,16 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.0.1 — 2026-12-03
+
+- A busy Commons API no longer shows up as "0 photos" on the first visit: the
+  tool says Commons is busy and retries after 2, 5 and 10 seconds.
+- Map reads no longer send `maxlag` (meant for bots), so server lag doesn't
+  turn into errors.
+- Wishes: wording corrected. While the tool's sign-in can only edit existing
+  pages, a new wish is added as a section on the Tickets page; with the
+  "create pages" grant it becomes its own subpage.
+
 ## 1.0.0 — 2026-12-03
 
 **Gallery, uploader series, zoom, wishes & versions**
@@ -38,8 +48,8 @@ next to the title to see this list and open an older version.
   photo opens; the zoom stays inside the photo's frame.
 - **Under the big photo:** uploader (own work?), capture date, depicted items
   and all categories (hidden ones folded away) — each opens in the gallery.
-- **Wishes & feedback:** file a wish, follow its status and discussion. Each
-  wish is a wiki page under `User:Daanvr/Line of Sight tool/Tickets` on Commons.
+- **Wishes & feedback:** file a wish, follow its status and discussion,
+  stored on Commons under `User:Daanvr/Line of Sight tool/Tickets`.
 - **Versions:** version number, this changelog in the tool, archived older
   versions, and a notice when a newer version is live.
 - Dev server sends `Cache-Control: no-store`; geosearch retries once after an

@@ -8,9 +8,10 @@
   const U = LOS.util;
 
   function apiGET(params) {
-    // origin=* enables CORS for anonymous reads; maxlag=5 is API politeness.
+    // origin=* enables CORS for anonymous reads. No maxlag on interactive reads
+    // (it is meant for bots; Manual:Maxlag).
     const p = new URLSearchParams({
-      action: "query", format: "json", origin: "*", maxlag: "5", ...params,
+      action: "query", format: "json", origin: "*", ...params,
     });
     return fetch(`${C.COMMONS_API}?${p}`).then((r) => r.json());
   }

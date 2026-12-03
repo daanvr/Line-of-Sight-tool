@@ -44,6 +44,7 @@
         if (typeof s2.autosave.on === "boolean") settings.autosave.on = s2.autosave.on;
         if (Number.isFinite(s2.autosave.delay)) settings.autosave.delay = s2.autosave.delay;
       }
+      if (["s", "m", "l"].includes(s2.galleryRow)) settings.galleryRow = s2.galleryRow;
       if (Array.isArray(s2.history)) {
         restored.history = s2.history.filter((h) => h && typeof h.url === "string" && typeof h.title === "string");
       }
@@ -121,6 +122,7 @@
         follow: LOS.settings.follow,
         trayFilter: LOS.settings.trayFilter,
         autosave: LOS.settings.autosave,
+        galleryRow: LOS.settings.galleryRow,
         history: LOS.history ? LOS.history.list().slice(-100) : [],
         seenVersion: LOS.versionUI ? LOS.versionUI.seenVersion() : null,
       }));

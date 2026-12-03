@@ -143,6 +143,7 @@
     $tools.innerHTML =
       `<div class="gseg">${seg("all", "All")}${seg("nocam", "No camera")}${seg("noobj", "No subject")}${seg("noloc", "No location")}${seg("complete", "Complete")}</div>` +
       `<label class="gnn" title="Hide photos that probably don't need a location"><input type="checkbox" id="g-hidenn"${hideNN ? " checked" : ""}> hide “no location needed”</label>` +
+      `<div class="gseg gsize" title="Photo size">${["s", "m", "l"].map((k) => `<button data-gsize="${k}" class="${(LOS.settings.galleryRow || "m") === k ? "on" : ""}">${k.toUpperCase()}</button>`).join("")}</div>` +
       `<span class="gcount">${n} shown${order.length !== n ? ` of ${order.length}` : ""} · ${selected.size} picked</span>` +
       `<span class="gacts">` +
         `<button id="g-selall" title="Pick every photo shown">Pick all shown</button>` +
@@ -151,23 +152,46 @@
       `</span>`;
   }
 
-  // ---- Grid ---------------------------------------------------------------------------
+  // ---- Grid: justified rows, every photo at its own aspect ratio ----------------------
+  // Each tile grows in proportion to its width/height ratio, so all tiles in a
+  // row end up the same height (flex-grow ∝ ratio) and the row fills the width.
+  const IMG_PARAMS = Object.freeze({ ...LOS.api.COORD_PARAMS, prop: "coordinates|imageinfo", iiprop: "size" });
+  const ROW_H = { s: 130, m: 190, l: 280 };
+  const THUMB_STEPS = [250, 330, 500, 960]; // Commons' standard thumbnail widths
+  const rowH = () => ROW_H[LOS.settings.galleryRow] || ROW_H.m;
+  function ratioOf(pg) {
+    const ii = pg?.imageinfo?.[0];
+    const r = ii && ii.width && ii.height ? ii.width / ii.height : 0;
+    return r ? Math.min(3, Math.max(0.4, r)) : 0; // panoramas / slivers stay usable
+  }
+  // +4px: the 2px tile border isn't proportional, so it rides on the basis —
+  // then every image in a row comes out exactly the same height.
+  const tileStyle = (r) => `--r:${r.toFixed(4)};flex-grow:${r.toFixed(4)};flex-basis:${(r * rowH() + 4).toFixed(1)}px`;
+  function thumbWidth(r) {
+    const need = r * rowH() * 1.6 * Math.min(2, window.devicePixelRatio || 1); // tiles grow up to ~1.6×
+    return THUMB_STEPS.find((w) => w >= need) || THUMB_STEPS[THUMB_STEPS.length - 1];
+  }
+
   function tileHtml(t) {
     const pg = pages.get(t);
     const l = locOf(pg);
     const url = LOS.store.urlOf(t);
     const inList = LOS.tray.isPinned(url) && LOS.tray.isOpen();
-    const thumb = LOS.images.thumbUrl(t, LOS.config.THUMB_W.tray);
-    const fallback = LOS.images.filePathUrl(t, LOS.config.THUMB_W.tray);
+    const known = ratioOf(pg);
+    const r = known || 1.5; // unknown → assume landscape; corrected once the thumbnail loads
+    const tw = thumbWidth(r);
+    const thumb = LOS.images.thumbUrl(t, tw);
+    const fallback = LOS.images.filePathUrl(t, tw);
     const isRef = ctx && t === ctx.title;
     const sub = pg._sub ? `<div class="gs">${U.escapeHtml(pg._sub)}</div>` : "";
-    return `<div class="gtile${selected.has(t) ? " sel" : ""}${inList ? " inlist" : ""}${isRef ? " ref" : ""}" data-t="${U.escapeHtml(t)}">` +
-      `<img data-src="${U.escapeHtml(thumb)}" data-fallback="${U.escapeHtml(fallback)}" alt="" decoding="async">` +
-      `<span class="gb gb-cam ${l.cam ? "has" : "miss"}" title="${l.cam ? "Has a camera location" : "No camera location"}">📷</span>` +
-      `<span class="gb gb-obj ${l.obj ? "has" : "miss"}" title="${l.obj ? "Has a subject location" : "No subject location"}">◎</span>` +
-      (isRef ? '<span class="gref">this photo</span>' : "") +
-      (inList ? '<span class="ginl">in list</span>' : "") +
-      `<button class="gopen" title="Open big">⤢</button>` +
+    return `<div class="gtile${selected.has(t) ? " sel" : ""}${inList ? " inlist" : ""}${isRef ? " ref" : ""}" data-t="${U.escapeHtml(t)}"${known ? "" : " data-guess"} style="${tileStyle(r)}">` +
+      `<div class="gimg">` +
+        `<img data-src="${U.escapeHtml(thumb)}" data-fallback="${U.escapeHtml(fallback)}" alt="" decoding="async">` +
+        `<span class="gb gb-cam ${l.cam ? "has" : "miss"}" title="${l.cam ? "Has a camera location" : "No camera location"}">📷</span>` +
+        `<span class="gb gb-obj ${l.obj ? "has" : "miss"}" title="${l.obj ? "Has a subject location" : "No subject location"}">◎</span>` +
+        `<span class="gtags">${isRef ? '<span class="gref">this photo</span>' : ""}${inList ? '<span class="ginl">in list</span>' : ""}</span>` +
+        `<button class="gopen" title="Open big">⤢</button>` +
+      `</div>` +
       `<div class="gcap">${U.escapeHtml(U.prettyTitle(t))}</div>${sub}` +
       `<div class="ggn">${!(l.cam && l.obj) ? LOS.geoneed.tagHtml(t) : ""}</div>` +
     `</div>`;
@@ -175,6 +199,7 @@
 
   function renderGrid() {
     const list = shown();
+    $grid.style.setProperty("--rowh", `${rowH()}px`);
     $grid.innerHTML = list.length
       ? list.map(tileHtml).join("")
       : `<div class="g-empty">${busy ? "Loading…" : (order.length ? "No photos match the filter." : (src && src.emptyText) || "Nothing found.")}</div>`;
@@ -191,6 +216,15 @@
         obs.unobserve(en.target);
         const img = en.target, url = img.getAttribute("data-src");
         LOS.images.loadImage(url).then((s) => { img.src = s; }).catch(() => { img.src = url; });
+        // Size wasn't in the API answer → take the ratio from the thumbnail itself.
+        const tile = img.closest(".gtile");
+        if (tile && tile.hasAttribute("data-guess")) {
+          img.addEventListener("load", () => {
+            if (!img.naturalWidth || !img.naturalHeight) return;
+            tile.removeAttribute("data-guess");
+            tile.setAttribute("style", tileStyle(Math.min(3, Math.max(0.4, img.naturalWidth / img.naturalHeight))));
+          }, { once: true });
+        }
       }
     }, { root: $grid, rootMargin: "400px" });
     $grid.querySelectorAll("img[data-src]").forEach((im) => obs.observe(im));
@@ -259,7 +293,7 @@
     $sub.innerHTML = `<span class="gnote">Category · ${U.escapeHtml(A().catCounts(s.cat))}</span> ` +
       `<a href="https://commons.wikimedia.org/wiki/${encodeURIComponent(s.cat)}" target="_blank" rel="noopener">open on Commons ↗</a>`;
     s.emptyText = "No files in this category.";
-    return pager({ generator: "categorymembers", gcmtitle: s.cat, gcmtype: "file", gcmlimit: "100", ...A().COORD_PARAMS }, tk, "file");
+    return pager({ generator: "categorymembers", gcmtitle: s.cat, gcmtype: "file", gcmlimit: "100", ...IMG_PARAMS }, tk, "file");
   }
 
   async function loadDepicts(s, tk) {
@@ -268,7 +302,7 @@
       `<a href="https://www.wikidata.org/wiki/${encodeURIComponent(s.q)}" target="_blank" rel="noopener">${U.escapeHtml(s.q)} ↗</a>`;
     s.key = s.q;
     s.emptyText = "No files found with this depicts statement.";
-    return pager({ generator: "search", gsrsearch: `haswbstatement:P180=${s.q}`, gsrnamespace: "6", gsrlimit: "100", ...A().COORD_PARAMS }, tk, "file");
+    return pager({ generator: "search", gsrsearch: `haswbstatement:P180=${s.q}`, gsrnamespace: "6", gsrlimit: "100", ...IMG_PARAMS }, tk, "file");
   }
 
   function seriesPrefix(title) {
@@ -291,7 +325,7 @@
     }
     $sub.innerHTML = `<span class="gnote">Files whose name starts with “<b>${U.escapeHtml(prefix)}</b>”</span>`;
     s.emptyText = "No other files with this name pattern.";
-    return pager({ generator: "allpages", gapnamespace: "6", gapprefix: prefix, gaplimit: "100", ...A().COORD_PARAMS }, tk, "file");
+    return pager({ generator: "allpages", gapnamespace: "6", gapprefix: prefix, gaplimit: "100", ...IMG_PARAMS }, tk, "file");
   }
 
   // Uploader helpers.
@@ -305,7 +339,7 @@
     return {
       generator: "allimages", gaiuser: d.uploader, gaisort: "timestamp", gaidir: dir, gaistart: d.uploadTime,
       gailimit: "50", ...A().COORD_PARAMS,
-      prop: "coordinates|imageinfo", iiprop: extraProps ? "timestamp|extmetadata" : "timestamp",
+      prop: "coordinates|imageinfo", iiprop: extraProps ? "timestamp|size|extmetadata" : "timestamp|size",
       ...(extraProps ? { iiextmetadatafilter: "DateTimeOriginal" } : {}),
     };
   }
@@ -472,6 +506,15 @@
     });
 
     $tools.addEventListener("click", (e) => {
+      const gs = e.target.closest("button[data-gsize]");
+      if (gs) {
+        LOS.settings.galleryRow = gs.getAttribute("data-gsize");
+        LOS.persist.saveDebounced();
+        const top = $grid.scrollTop / Math.max(1, $grid.scrollHeight);
+        renderGrid();
+        $grid.scrollTop = top * $grid.scrollHeight; // stay at roughly the same place
+        return;
+      }
       const f = e.target.closest("button[data-filter]");
       if (f) { filter = f.getAttribute("data-filter"); renderGrid(); return; }
       if (e.target.id === "g-selall") { shown().forEach((t) => selected.add(t)); renderGrid(); return; }

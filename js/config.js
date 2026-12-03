@@ -96,5 +96,7 @@
     // Autosave edits once a photo has had no new edits for `delay` seconds
     // (off by default: it writes to Commons on your behalf).
     autosave: { on: false, delay: 30 },
+    // Gallery photo size: row height s / m / l.
+    galleryRow: "m",
   };
 })();

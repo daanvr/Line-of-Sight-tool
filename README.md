@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.1.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.2.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -46,7 +46,8 @@ classic scripts so opening the file directly (no server) still works.
   markers the tool looks at the file type (SVG, PDF, audio, video…) and category-name hints
   (screenshot, logo, diagram, map, portrait, studio, scan, painting…). The big viewer
   offers one click to mark a file *Location not applicable* on Commons.
-- **Gallery** — a big grid to pick photos from: a category, a depicted item (structured
+- **Gallery** — justified rows of photos, each at its own aspect ratio (size S / M / L),
+  to pick photos from: a category, a depicted item (structured
   data P180), the uploader's **upload series** (uploaded right before/after), the photos
   the uploader **took around the same time** (it checks *own work*, then scans the
   uploader's uploads around this one and keeps those whose capture date is within

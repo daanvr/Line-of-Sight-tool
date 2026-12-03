@@ -10,10 +10,19 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.2.0", date: "2026-12-03", archived: true,
+      title: "Gallery: photos at their own shape, scrolling fixed",
+      changes: [
+        "Fixed: the gallery squeezed every photo into a thin strip and didn't scroll.",
+        "Photos now sit in justified rows, each at its own aspect ratio (portraits narrow, panoramas wide), and every row fills the width.",
+        "Size switch S / M / L in the gallery toolbar, remembered in the browser; sharper thumbnails for bigger tiles.",
+      ],
+    },
     {
       v: "1.1.0", date: "2026-12-03", archived: true,
       title: "Autosave with a cooldown (the first wish)",

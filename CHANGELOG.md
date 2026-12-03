@@ -7,6 +7,17 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.2.0 — 2026-12-03
+
+**Gallery: photos at their own shape, scrolling fixed**
+
+- Fixed: the gallery squeezed every photo into a thin strip and didn't
+  scroll (the grid rows shrank to fit the window).
+- Photos now sit in justified rows, each at its own aspect ratio (portraits
+  narrow, panoramas wide, capped at 3:1), and every row fills the width.
+- Size switch **S / M / L** in the gallery toolbar, remembered in the browser;
+  bigger tiles load sharper thumbnails.
+
 ## 1.1.0 — 2026-12-03
 
 **Autosave with a cooldown**: the first wish filed through the tool

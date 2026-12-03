@@ -32,9 +32,12 @@
     }
     if (k === "Escape") {
       if (LOS.edit.isPlacing()) { LOS.edit.cancelPlacing(); return; }
+      if (LOS.versionUI.isOpen()) { LOS.versionUI.close(); return; }
+      if (LOS.tickets.isOpen()) { LOS.tickets.close(); return; }
       if (LOS.select.isActive()) { LOS.select.exit(); LOS.status.set("Selection cancelled", false); return; }
       if (LOS.ctxmenu.isOpen()) { LOS.ctxmenu.hide(); return; }
       if (LOS.viewer.isModalOpen()) { LOS.viewer.closeModal(); return; }
+      if (LOS.gallery.isOpen()) { LOS.gallery.close(); return; }
       if (LOS.categories.isResultsOpen()) { LOS.categories.closeResults(); return; }
       if (LOS.tray.getSelectedUrl()) {
         LOS.tray.deselectPhoto();
@@ -45,8 +48,13 @@
       return;
     }
 
+    // Overlays that take the keyboard for themselves.
+    if (LOS.tickets.isOpen() || LOS.versionUI.isOpen()) return;
+    if (LOS.gallery.isOpen() && !LOS.viewer.isModalOpen()) return;
+
     // ↑/↓ (and W/S) also work while a photo is open big — the big image
-    // follows the selection through the list.
+    // follows the selection through the list. With no list, W/S step back
+    // and forth through the photos selected before (selection history).
     if (["ArrowUp", "w", "W", "ArrowDown", "s", "S"].includes(k)) {
       const dir = k === "ArrowDown" || k === "s" || k === "S" ? 1 : -1;
       if (LOS.tray.trayNav(dir)) {
@@ -57,9 +65,13 @@
           const rec = url && LOS.store.get(url);
           if (rec) LOS.viewer.openModal({ url: rec.url, title: rec.title });
         }
+      } else if (k !== "ArrowUp" && k !== "ArrowDown" && LOS.history.step(dir)) {
+        e.preventDefault();
+        e.stopPropagation();
       }
       return;
     }
+    if (k === "f" || k === "F") { LOS.locate.flyTo(); return; } // show the selected photo on the map
 
     if (LOS.viewer.isModalOpen()) return; // map keys are inert behind the photo
     if (k === "E") { LOS.edit.toggleEditMode(); return; } // ⇧E — manual edit-mode toggle

@@ -53,6 +53,132 @@
     return { pages: [...pages.values()], lists, truncated };
   }
 
+  /** One generator batch, done properly: follows the prop continuations
+      (iicontinue, cocontinue, …) until the API reports `batchcomplete`, and
+      returns the generator's own continuation as `next` (null at the end) —
+      pass it back as `cont` for the following page of results. Never runs
+      past one generator batch, so a "load more" pager stays bounded. */
+  async function apiBatch(params, cont) {
+    const pages = new Map();
+    let req = cont ? { ...params, ...cont } : params;
+    for (let guard = 0; guard < 30; guard++) {
+      const data = await apiGET(req);
+      if (data && data.error) throw new Error(data.error.info || data.error.code);
+      for (const pg of Object.values(data?.query?.pages || {})) {
+        const key = pg.pageid != null ? pg.pageid : pg.title;
+        const prev = pages.get(key);
+        if (!prev) { pages.set(key, pg); continue; }
+        for (const k of Object.keys(pg)) {
+          if (Array.isArray(pg[k]) && Array.isArray(prev[k])) prev[k] = prev[k].concat(pg[k]);
+          else if (prev[k] === undefined) prev[k] = pg[k];
+        }
+      }
+      if (data.batchcomplete !== undefined || !data.continue) {
+        return { pages: [...pages.values()], next: data.continue || null };
+      }
+      req = { ...params, ...data.continue }; // same generator batch, more props
+    }
+    return { pages: [...pages.values()], next: null };
+  }
+
+  /** Query params that make a page usable by store.addPhoto (camera AND
+      object coordinates). Every path that may hand pages to addPhoto MUST
+      include these — addPhoto never updates an existing record. */
+  const COORD_PARAMS = Object.freeze({ prop: "coordinates", coprop: "type|name", coprimary: "all", colimit: "max" });
+
+  // ---- File details for the big viewer (cached) ---------------------------------
+  // Everything shown under the big photo in one request: original size/url
+  // (for 100 % zoom), capture date + credit (own work?) + author/license,
+  // the original uploader (first revision), and ALL categories with their
+  // hidden flag. Depicted items (SDC P180) come from a second call.
+  const detailCache = new Map(); // title -> Promise<details>
+
+  /** "2019-05-03 14:22:10" / "2019:05:03" / HTML with a <time> → epoch ms
+      (UTC-agnostic: both sides of a comparison are parsed the same way). */
+  function parseCaptureDate(raw) {
+    if (!raw) return null;
+    const txt = U.stripTags(String(raw));
+    const m = /(\d{4})[-:](\d{2})[-:](\d{2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(txt);
+    if (!m) return null;
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0);
+    return isFinite(t) ? { t, hasTime: !!m[4], text: txt } : null;
+  }
+  const isOwnWork = (creditHtml) => /own[- ]work/i.test(creditHtml || "");
+
+  function fetchFileDetails(title) {
+    if (detailCache.has(title)) return detailCache.get(title);
+    const p = (async () => {
+      const data = await apiGET({
+        titles: title, redirects: "1",
+        prop: "imageinfo|categories|revisions",
+        iiprop: "url|size|mime|timestamp|user|extmetadata",
+        iiextmetadatafilter: "DateTimeOriginal|DateTime|Credit|Artist|LicenseShortName",
+        clprop: "hidden", cllimit: "max",
+        rvprop: "user|timestamp", rvdir: "newer", rvlimit: "1",
+      });
+      const pg = Object.values(data?.query?.pages || {})[0] || {};
+      const ii = pg.imageinfo?.[0] || {};
+      const em = ii.extmetadata || {};
+      const first = pg.revisions?.[0] || {};
+      const cats = (pg.categories || []).map((c) => ({ title: c.title, hidden: c.hidden !== undefined }));
+      const capture = parseCaptureDate(em.DateTimeOriginal?.value);
+      return {
+        title: pg.title || title,
+        pageId: pg.pageid,
+        width: ii.width, height: ii.height, size: ii.size, mime: ii.mime,
+        originalUrl: ii.url ? ii.url.replace(/\?.*$/, "") : null,
+        uploader: first.user || ii.user || null,       // original uploader
+        uploadTime: first.timestamp || ii.timestamp || null,
+        capture,                                        // {t, hasTime, text} | null
+        ownWork: isOwnWork(em.Credit?.value),
+        credit: U.stripTags(em.Credit?.value || ""),
+        author: U.stripTags(em.Artist?.value || ""),
+        license: em.LicenseShortName?.value || "",
+        categories: cats,
+      };
+    })();
+    p.catch(() => detailCache.delete(title)); // let a failed lookup be retried
+    detailCache.set(title, p);
+    return p;
+  }
+
+  // ---- Depicted items (SDC P180) + Wikidata labels -----------------------------
+  const labelCache = new Map(); // Qid -> label
+
+  async function fetchDepicts(pageId) {
+    if (!pageId) return [];
+    const mid = `M${pageId}`;
+    const p = new URLSearchParams({ action: "wbgetentities", ids: mid, props: "claims", format: "json", origin: "*" });
+    const j = await fetch(`${C.COMMONS_API}?${p}`).then((r) => r.json());
+    const ent = j?.entities?.[mid];
+    let st = (ent && (ent.statements || ent.claims)) || {};
+    if (Array.isArray(st)) st = {};
+    const qids = (st.P180 || [])
+      .map((c) => c?.mainsnak?.datavalue?.value?.id)
+      .filter(Boolean);
+    await fetchLabels(qids);
+    return qids.map((q) => ({ id: q, label: labelCache.get(q) || q }));
+  }
+
+  async function fetchLabels(qids) {
+    const missing = [...new Set(qids)].filter((q) => !labelCache.has(q));
+    const langs = [...new Set([(navigator.language || "en").split("-")[0], "en", "nl", "de", "fr"])].join("|");
+    for (const batch of U.chunk(missing, 50)) {
+      const p = new URLSearchParams({
+        action: "wbgetentities", ids: batch.join("|"), props: "labels",
+        languages: langs, languagefallback: "1", format: "json", origin: "*",
+      });
+      try {
+        const j = await fetch(`${C.WIKIDATA_API}?${p}`).then((r) => r.json());
+        for (const q of batch) {
+          const L = j?.entities?.[q]?.labels || {};
+          const first = langs.split("|").map((l) => L[l]).find(Boolean) || Object.values(L)[0];
+          labelCache.set(q, first ? first.value : q);
+        }
+      } catch { batch.forEach((q) => labelCache.set(q, q)); }
+    }
+  }
+
   // ---- Attribution (author/license) — fetched lazily on hover/click ----------
   const ATTR_FALLBACK = { author: "Unknown author", authorHtml: "", license: "" };
   const attrCache = new Map();    // title -> {author, authorHtml, license}
@@ -146,7 +272,7 @@
   function fetchCategoryFiles(catTitle) {
     return apiGETAll({
       generator: "categorymembers", gcmtitle: catTitle, gcmtype: "file", gcmlimit: "500",
-      prop: "coordinates", coprop: "type|name", coprimary: "all", colimit: "500",
+      ...COORD_PARAMS, colimit: "500",
     }, C.CAT_FILES_CAP);
   }
 
@@ -168,7 +294,8 @@
   }
 
   LOS.api = {
-    apiGET, apiGETAll,
+    apiGET, apiGETAll, apiBatch, COORD_PARAMS,
+    fetchFileDetails, fetchDepicts, fetchLabels, parseCaptureDate, isOwnWork,
     fetchAttribution, dropAttribution,
     fetchFileCategories, fetchCategoryInfo, fetchCategoryFiles, fetchSubcats,
     catShort, catCounts,

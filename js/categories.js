@@ -108,7 +108,8 @@
         `<div class="cathead cview"><button class="cback" title="Back">‹</button>` +
           `<span class="cname" title="${U.escapeHtml(A.catShort(cat))}">${U.escapeHtml(A.catShort(cat))}</span>` +
           `<span class="ccnt">${U.escapeHtml(A.catCounts(cat))}</span></div>` +
-        `<div class="caddall"><button class="cadd-all" data-cat="${U.escapeHtml(cat)}">＋ Add all ${U.plural(info.files, "file")} to the list</button></div>`;
+        `<div class="caddall"><button class="cadd-all" data-cat="${U.escapeHtml(cat)}">＋ Add all ${U.plural(info.files, "file")} to the list</button>` +
+          `<button class="cgal" data-cat="${U.escapeHtml(cat)}" title="Browse the files first and pick which ones to add">▦ Browse &amp; pick in the gallery</button></div>`;
       if (subs.length) {
         html += '<div class="cathead">Subcategories</div>' + subs.map((s) => catRow(s)).join("");
       }
@@ -160,6 +161,8 @@
     });
 
     $results.addEventListener("click", (e) => {
+      const gal = e.target.closest("button.cgal");
+      if (gal) { closeResults(); LOS.gallery.open({ type: "category", cat: gal.getAttribute("data-cat") }); return; }
       const addBtn = e.target.closest("button.cadd, button.cadd-all");
       if (addBtn) { addCategoryToTray(addBtn.getAttribute("data-cat")); return; }
       if (e.target.closest("button.cback")) {

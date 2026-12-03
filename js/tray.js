@@ -17,6 +17,7 @@
   const $trayCount = document.getElementById("tray-count");
   const $trayItems = document.getElementById("tray-items");
   const $hiddenBtn = document.getElementById("tray-hidden-btn");
+  const $filterBar = document.getElementById("tray-filter");
 
   let trayUrls = [];
   const traySet = new Set();   // protects tray photos from FIFO eviction
@@ -78,6 +79,8 @@
   function setSelected(url) {
     selectedUrl = url;
     markSelectedTrayItem();
+    LOS.history.push(url);
+    LOS.locate.onSelect(url);
   }
 
   /** Select a photo (tray click, ↑/↓/W/S navigation, opening it big): the row
@@ -88,6 +91,8 @@
     markSelectedTrayItem();
     const rec = LOS.store.get(url);
     if (!rec) return;
+    LOS.history.push(url);
+    LOS.locate.onSelect(url);
     LOS.images.prefetch(LOS.images.thumbUrl(rec.title, LOS.config.THUMB_W.modal)); // open-big is one key away
     if (opts.preview) LOS.viewer.showPreview({ url: rec.url, title: rec.title });
     if (opts.scroll) {
@@ -104,19 +109,42 @@
     selectedUrl = null;
     markSelectedTrayItem();
     LOS.viewer.hidePreview();
+    LOS.locate.update();
   }
 
   /** The list rows currently shown: hidden photos are filtered out (or, in
       the "show hidden" view, they are the only ones shown). */
   function visibleTrayUrls() {
-    return trayUrls.filter((u) => (showHidden ? hiddenSet.has(u) : !hiddenSet.has(u)));
+    return trayUrls.filter((u) => (showHidden ? hiddenSet.has(u) : !hiddenSet.has(u)) && passesTrayFilter(u));
   }
 
-  /** ↑/↓ (and W/S) walk the visible list rows. Returns false when the tray is
-      closed or empty so arrow keys fall through to normal map panning. */
+  /** The list filters (camera / subject has-missing, hide "no location
+      needed"). The hidden-photos view ignores them. */
+  function passesTrayFilter(u) {
+    if (showHidden) return true;
+    const F = LOS.settings.trayFilter;
+    const rec = LOS.store.get(u);
+    if (!rec) return false;
+    if (F.cam === "has" && !rec.cam) return false;
+    if (F.cam === "missing" && rec.cam) return false;
+    if (F.obj === "has" && !rec.obj) return false;
+    if (F.obj === "missing" && rec.obj) return false;
+    if (F.hideNotNeeded && LOS.geoneed.isNotNeeded(rec.title)) return false;
+    return true;
+  }
+  const filterActive = () => {
+    const F = LOS.settings.trayFilter;
+    return F.cam !== "any" || F.obj !== "any" || F.hideNotNeeded;
+  };
+
+  /** ↑/↓ (and W/S) walk the list rows AS SHOWN. Rows stay put after a
+      placement until the list re-renders (a photo that stops matching the
+      filter doesn't vanish from under the cursor), so walk the DOM order.
+      Returns false when the tray is closed or empty so the key falls through
+      (arrows pan the map; W/S step through the selection history). */
   function trayNav(dir) {
     if (!isOpen()) return false;
-    const vis = visibleTrayUrls();
+    const vis = [...$trayItems.querySelectorAll(".titem")].map((el) => el.getAttribute("data-url"));
     if (!vis.length) return false;
     let i = vis.indexOf(selectedUrl);
     if (i === -1) {
@@ -150,34 +178,82 @@
   }
 
   // ---- Rendering ----------------------------------------------------------------------
-  function trayMeta(rec) {
-    const cam = `📷 ${rec.cam ? "✓" : "—"}`;
-    const obj = `⭕ ${rec.obj ? "✓" : "—"}`;
-    const d = rec.cam && rec.obj
-      ? ` · ${Math.round(U.distance(rec.cam[0], rec.cam[1], rec.obj[0], rec.obj[1]))} m`
-      : "";
-    return `${cam} &nbsp;${obj}${d}`;
+  /** The two location badges — big, unmistakable, and they ARE the buttons:
+      click one to place (missing) or move (present) that location. */
+  function badgesHtml(rec) {
+    const dirty = (a, b) => LOS.store.posChanged(a, b);
+    const one = (kind, pos, orig) => {
+      const has = !!pos;
+      const cls = `lb lb-${kind} ${has ? "has" : "miss"}${has && dirty(pos, orig) ? " edited" : ""}`;
+      const name = kind === "camera" ? "Camera" : "Subject";
+      const key = kind === "camera" ? "C" : "O";
+      const tip = has
+        ? `${name} location set${dirty(pos, orig) ? " (unsaved)" : ""} — click to move it (${key})`
+        : `No ${name.toLowerCase()} location — click, then click the map to place it (${key})`;
+      return `<button class="${cls}" data-act="${kind}" title="${tip}">` +
+        `<span class="lb-ico">${kind === "camera" ? "📷" : "◎"}</span>` +
+        `<span class="lb-txt">${name}</span><span class="lb-st">${has ? "✓" : "＋"}</span></button>`;
+    };
+    return one("camera", rec.cam, rec.origCam) + one("object", rec.obj, rec.origObj);
   }
-  function trayBtns(rec) {
-    return `<button data-act="camera" title="Click the map to ${rec.cam ? "move" : "set"} the camera location">📷 ${rec.cam ? "Move" : "Set"}</button>` +
-           `<button data-act="object" title="Click the map to ${rec.obj ? "move" : "set"} the subject location">⭕ ${rec.obj ? "Move" : "Set"}</button>`;
+  function extraHtml(rec) {
+    const d = rec.cam && rec.obj
+      ? `<span class="tdist">↔ ${U.fmtDist(U.distance(rec.cam[0], rec.cam[1], rec.obj[0], rec.obj[1]))}</span>`
+      : "";
+    const gn = !rec.cam || !rec.obj ? LOS.geoneed.tagHtml(rec.title) : "";
+    return d + gn;
+  }
+
+  function filterBarHtml() {
+    const F = LOS.settings.trayFilter;
+    const seg = (key, v, label, tip) =>
+      `<button data-f="${key}" data-v="${v}" class="${F[key] === v ? "on" : ""}" title="${tip}">${label}</button>`;
+    const counts = { camMiss: 0, objMiss: 0, nn: 0 };
+    for (const u of trayUrls) {
+      if (hiddenSet.has(u)) continue;
+      const r = LOS.store.get(u);
+      if (!r) continue;
+      if (!r.cam) counts.camMiss++;
+      if (!r.obj) counts.objMiss++;
+      if ((!r.cam || !r.obj) && LOS.geoneed.isNotNeeded(r.title)) counts.nn++;
+    }
+    return `<div class="fl-row"><span class="fl-k">📷</span>` +
+        seg("cam", "any", "All", "Any camera location") +
+        seg("cam", "has", "✓ Has", "Only photos WITH a camera location") +
+        seg("cam", "missing", `✗ Missing <i>${counts.camMiss}</i>`, "Only photos WITHOUT a camera location") +
+      `</div><div class="fl-row"><span class="fl-k">◎</span>` +
+        seg("obj", "any", "All", "Any subject location") +
+        seg("obj", "has", "✓ Has", "Only photos WITH a subject location") +
+        seg("obj", "missing", `✗ Missing <i>${counts.objMiss}</i>`, "Only photos WITHOUT a subject location") +
+      `</div><label class="fl-nn" title="Hide photos that probably don't need a location (diagrams, logos, scans, studio shots, files tagged “Location not applicable” or “Location withheld” …)">` +
+        `<input type="checkbox" data-f="hideNotNeeded"${F.hideNotNeeded ? " checked" : ""}> Hide “no location needed” <i>${counts.nn}</i></label>`;
   }
 
   function renderTray() {
     const hiddenCount = trayUrls.filter((u) => hiddenSet.has(u)).length;
     const visCount = trayUrls.length - hiddenCount;
+    const vis = visibleTrayUrls();
     $trayCount.textContent = showHidden
       ? `${U.plural(hiddenCount, "hidden photo")}`
-      : `${U.plural(visCount, "photo")}${hiddenCount ? ` · ${hiddenCount} hidden` : ""}`;
+      : (filterActive() ? `${vis.length} of ${U.plural(visCount, "photo")}` : U.plural(visCount, "photo")) +
+        (hiddenCount ? ` · ${hiddenCount} hidden` : "");
     $hiddenBtn.style.display = hiddenCount || showHidden ? "" : "none";
     $hiddenBtn.classList.toggle("active", showHidden);
     $hiddenBtn.title = showHidden ? "Back to the photo list" : "Show hidden photos";
+    $filterBar.innerHTML = filterBarHtml();
+    $filterBar.style.display = showHidden || !trayUrls.length ? "none" : "";
+
+    // Estimate "does it need a location?" for photos missing one.
+    LOS.geoneed.request(trayUrls
+      .map((u) => LOS.store.get(u))
+      .filter((r) => r && (!r.cam || !r.obj))
+      .map((r) => r.title), onGeoneedBatch);
 
     let html = "";
     if (showHidden && hiddenCount) {
       html += `<div class="trestoreall"><button id="tray-restore-all">↩ Restore all ${hiddenCount}</button></div>`;
     }
-    for (const u of visibleTrayUrls()) {
+    for (const u of vis) {
       const rec = LOS.store.get(u);
       if (!rec) continue;
       const act = showHidden
@@ -185,19 +261,30 @@
         : '<button class="thide" data-act="hide" title="Hide from the list (right-click a row does too)">✕</button>';
       const thumb = LOS.images.thumbUrl(rec.title, LOS.config.THUMB_W.tray);
       const fallback = LOS.images.filePathUrl(rec.title, LOS.config.THUMB_W.tray);
-      html += `<div class="titem${u === selectedUrl ? " selected" : ""}" data-url="${U.escapeHtml(u)}">${act}` +
-        `<img data-src="${U.escapeHtml(thumb)}" data-fallback="${U.escapeHtml(fallback)}" decoding="async" alt="">` +
+      const state = rec.cam && rec.obj ? "full" : (rec.cam || rec.obj ? "half" : "none");
+      html += `<div class="titem st-${state}${u === selectedUrl ? " selected" : ""}" data-url="${U.escapeHtml(u)}">${act}` +
+        `<img data-src="${U.escapeHtml(thumb)}" data-fallback="${U.escapeHtml(fallback)}" decoding="async" alt="" title="Open big (Space)">` +
         `<div class="tmeta">` +
           `<div class="tt">${U.escapeHtml(U.prettyTitle(rec.title))}</div>` +
-          `<div class="tb">${trayMeta(rec)}</div>` +
-          `<div class="tbtns">${trayBtns(rec)}</div>` +
+          `<div class="tbadges">${badgesHtml(rec)}</div>` +
+          `<div class="tx">${extraHtml(rec)}</div>` +
         `</div></div>`;
     }
     $trayItems.innerHTML = html || `<div class="empty">${showHidden
       ? "No hidden photos."
-      : "No photos in the list — select an area on the map or add a category above."}</div>`;
+      : (trayUrls.length && filterActive()
+        ? "No photos match the filter."
+        : "No photos in the list — select an area on the map or add a category above.")}</div>`;
     observeTrayImages();
   }
+
+  /** Estimates arrive in batches: refresh the tags + counts in place; only
+      re-render the rows when the "hide not needed" filter depends on them. */
+  const onGeoneedBatch = U.debounce(() => {
+    if (!isOpen()) return;
+    if (LOS.settings.trayFilter.hideNotNeeded && !showHidden) renderTray();
+    else { refreshMeta(); $filterBar.innerHTML = filterBarHtml(); }
+  }, 150);
 
   // Lazy-load tray thumbnails through the session cache: each image is
   // fetched when it scrolls near view and reused from memory on every later
@@ -227,16 +314,40 @@
     $trayItems.querySelectorAll(".titem").forEach((item) => {
       const rec = LOS.store.get(item.getAttribute("data-url"));
       if (!rec) return;
-      const tb = item.querySelector(".tb");
-      if (tb) tb.innerHTML = trayMeta(rec);
-      const bt = item.querySelector(".tbtns");
-      if (bt) bt.innerHTML = trayBtns(rec);
+      const tb = item.querySelector(".tbadges");
+      if (tb) tb.innerHTML = badgesHtml(rec);
+      const tx = item.querySelector(".tx");
+      if (tx) tx.innerHTML = extraHtml(rec);
+      item.classList.remove("st-full", "st-half", "st-none");
+      item.classList.add(`st-${rec.cam && rec.obj ? "full" : (rec.cam || rec.obj ? "half" : "none")}`);
     });
   }
 
   // ---- Events ------------------------------------------------------------------------
   function wireEvents() {
     document.getElementById("tray-close").addEventListener("click", closeTray);
+    document.getElementById("tray-locate").addEventListener("click", () => LOS.locate.flyTo());
+    document.getElementById("tray-gallery").addEventListener("click", () => {
+      const url = selectedUrl || lastSelectedUrl;
+      const rec = url && LOS.store.get(url);
+      if (rec) LOS.gallery.openFor(rec.title);
+      else LOS.status.set("Select a photo first — the gallery suggests photos related to it", false);
+    });
+
+    // List filters.
+    $filterBar.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-f]");
+      if (!b) return;
+      LOS.settings.trayFilter[b.getAttribute("data-f")] = b.getAttribute("data-v");
+      renderTray();
+      LOS.persist.saveDebounced();
+    });
+    $filterBar.addEventListener("change", (e) => {
+      if (e.target.getAttribute("data-f") !== "hideNotNeeded") return;
+      LOS.settings.trayFilter.hideNotNeeded = e.target.checked;
+      renderTray();
+      LOS.persist.saveDebounced();
+    });
     $hiddenBtn.addEventListener("click", () => {
       showHidden = !showHidden;
       renderTray();
@@ -282,7 +393,7 @@
         return;
       }
       const pos = rec.cam || rec.obj;
-      if (pos) LOS.mapView.map.easeTo({ center: pos, duration: 500 });
+      if (pos && !LOS.settings.follow) LOS.mapView.map.easeTo({ center: pos, duration: 500 });
     });
 
     // Right-clicking a row hides it (restores it in the hidden view).
@@ -330,6 +441,7 @@
     hidePhoto, unhidePhoto,
     selectPhoto, setSelected, deselectPhoto, trayNav,
     getSelectedUrl: () => selectedUrl,
-    refreshMeta,
+    refreshMeta, renderTray,
+    listUrls: () => trayUrls.slice(),
   };
 })();

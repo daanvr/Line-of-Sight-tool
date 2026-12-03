@@ -158,6 +158,7 @@
     });
     // Not mid-drag — that highlight churn distracts.
     if (!LOS.edit.isDragging()) LOS.viewer.restoreSelectedPreview();
+    if (rec.url === LOS.tray.getSelectedUrl()) LOS.locate.update(); // rings follow the moved point
   }
 
   // ---- Loading photos in the current view (Commons geosearch) -----------------
@@ -210,6 +211,14 @@
   }
 
   function process(data) {
+    // maxlag / transient API errors come back as {error} — retry once shortly
+    // instead of reporting "0 photos".
+    if (data && data.error && !process.retried) {
+      process.retried = true;
+      setTimeout(() => { load(); }, 2500);
+      return;
+    }
+    process.retried = false;
     const before = COLLECTIONS.map((fc) => fc.features.length);
     const pages = data?.query?.pages;
     if (pages) {
@@ -279,7 +288,25 @@
     return br >= F.bearMin || br <= F.bearMax; // wraps through North
   }
 
+  /** Make sure these File: titles are loaded as records (fetching their
+      coordinates when they aren't) — for photos that were evicted or never
+      on the map, e.g. a history step or a gallery pick. Returns the records
+      in the order given (missing pages are skipped). */
+  async function ensureTitles(titles) {
+    const urlOf = (t) => C.FILEPATH + encodeURIComponent(t);
+    const need = titles.filter((t) => !index.has(urlOf(t)));
+    for (const batch of U.chunk(need, 50)) {
+      const res = await LOS.api.apiGETAll({ titles: batch.join("|"), redirects: "1", ...LOS.api.COORD_PARAMS });
+      for (const pg of res.pages) {
+        if (pg && pg.title && pg.missing === undefined && pg.invalid === undefined) addPhoto(pg);
+      }
+    }
+    if (need.length) syncSources();
+    return titles.map((t) => index.get(urlOf(t))).filter(Boolean);
+  }
+
   LOS.store = {
+    ensureTitles, urlOf: (t) => C.FILEPATH + encodeURIComponent(t),
     index,
     get: (url) => index.get(url),
     collections: { cones, lines, objects, cameras },

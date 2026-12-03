@@ -12,7 +12,16 @@
 
     COMMONS_API: "https://commons.wikimedia.org/w/api.php",
     // Sent as Api-User-Agent on authenticated Commons calls (WMF UA policy).
-    USER_AGENT: "LineOfSightTool/0.1 (https://daanvr.github.io/Line-of-Sight-tool/)",
+    USER_AGENT: "LineOfSightTool/1.0 (https://daanvr.github.io/Line-of-Sight-tool/)",
+    WIKIDATA_API: "https://www.wikidata.org/w/api.php",
+
+    // Wishes / tickets: one wiki page per wish under this root on Commons
+    // (anyone may edit; the tool edits through the API on the user's behalf).
+    // Wishes that can't be created as their own subpage (the OAuth consumer
+    // lacks the "create pages" grant) land as a section on the root page.
+    TICKETS_ROOT: "User:Daanvr/Line of Sight tool/Tickets",
+    TICKET_ADMINS: Object.freeze(["Daanvr"]), // may change a wish's status
+    TICKET_STATUSES: Object.freeze(["open", "planned", "in progress", "done", "declined"]),
 
     // OAuth 2.0 sign-in — a public PKCE client registered on Meta-Wiki (see
     // README, "Editing setup"). Paste the client ID from the registration
@@ -71,12 +80,18 @@
     // Configurable appearance (single source of truth for every map layer).
     layers: {
       cones:   { visible: true,  color: "#9ec9ff", opacity: 0.18, pxSize: 26, ramp: true },
-      lines:   { visible: false, color: "#34d6f2", opacity: 0.85, width: 2 }, // OFF by default; the cone carries direction + distance
+      lines:   { visible: true,  color: "#34d6f2", opacity: 0.85, width: 2 }, // ON by default since 1.0.0
       objects: { visible: true,  color: "#ffb454", opacity: 0.9,  size: 5 },
       cameras: { visible: true,  color: "#ffffff", opacity: 0.5,  size: 7 },
     },
     filters: { minLen: 0, maxLen: 3000, los: "all", bearMin: 0, bearMax: 360 },
     basemap: "satellite-streets-v12",
     terrain: true,
+    // Pan the map to each newly selected photo (off by default — being flung
+    // around the map while walking a list is disorienting).
+    follow: false,
+    // Photo-list filters: cam/obj = "any" | "has" | "missing"; hideNotNeeded
+    // hides photos estimated not to need a location.
+    trayFilter: { cam: "any", obj: "any", hideNotNeeded: false },
   };
 })();

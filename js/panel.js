@@ -65,9 +65,18 @@
     "</div>";
   }
 
+  function selectionHtml() {
+    return '<div class="sect"><div class="lbl">Selected photo</div>' +
+      `<div class="row"><input type="checkbox" id="follow-toggle" data-follow-toggle${LOS.settings.follow ? " checked" : ""}>` +
+        '<label class="name" for="follow-toggle" title="When you select a photo that is out of view, the map flies to it. Press F any time to fly there once.">Map follows the selected photo</label></div>' +
+      '<div class="readout" style="padding-left:22px">F flies to the selected photo once</div>' +
+    "</div>";
+  }
+
   function build() {
     const $body = $panel.querySelector(".pbody");
-    $body.innerHTML = filtersHtml() + layersHtml() + basemapHtml();
+    $body.innerHTML = filtersHtml() + selectionHtml() + layersHtml() + basemapHtml();
+    document.getElementById("follow-toggle").addEventListener("change", (e) => LOS.locate.setFollow(e.target.checked));
     wire($body);
   }
 

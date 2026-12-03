@@ -212,6 +212,7 @@
     applyFilters();     // re-apply active filters
     rebuildCones();     // re-fit cone radius to the current zoom
     if (LOS.select.isActive()) LOS.select.render(null);
+    LOS.locate?.update(); // the selection's feature-state died with the old style
     LOS.store.load();   // refetch (self-cancelling / debounced)
   }
 
@@ -422,6 +423,9 @@
   }
 
   // ---- Layer styling (settings -> Mapbox paint) -------------------------------------------
+  // The selected photo (feature-state "sel") is drawn a little louder: a
+  // brighter, thicker line of sight and white-ringed points.
+  const SEL = ["boolean", ["feature-state", "sel"], false];
   function applyLayerStyle(id) {
     if (!map.getLayer(id)) return;
     const c = LOS.settings.layers[id];
@@ -429,17 +433,34 @@
     if (id === "cones") {
       map.setPaintProperty("cones", "fill-color", c.ramp ? ["get", "color"] : c.color);
     } else if (id === "lines") {
-      map.setPaintProperty("lines", "line-color", c.color);
-      map.setPaintProperty("lines", "line-width", ["interpolate", ["linear"], ["zoom"], 10, c.width * 0.5, 18, c.width]);
+      map.setPaintProperty("lines", "line-color", ["case", SEL, "#ffffff", c.color]);
+      map.setPaintProperty("lines", "line-width", ["interpolate", ["linear"], ["zoom"],
+        10, ["case", SEL, c.width * 1.4, c.width * 0.5], 18, ["case", SEL, c.width * 2.2, c.width]]);
     } else if (id === "objects") {
       map.setPaintProperty("objects", "circle-color", c.color);
       map.setPaintProperty("objects", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, c.size * 0.6, 18, c.size]);
+      map.setPaintProperty("objects", "circle-stroke-width", ["case", SEL, 2.5, 1]);
+      map.setPaintProperty("objects", "circle-stroke-color", ["case", SEL, "#ffffff", "rgba(0,0,0,0.4)"]);
     } else if (id === "cameras") {
       map.setPaintProperty("cameras", "circle-color", c.color);
       map.setPaintProperty("cameras", "circle-stroke-color", c.color);
       map.setPaintProperty("cameras", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, c.size * 0.6, 18, c.size]);
+      map.setPaintProperty("cameras", "circle-stroke-width", ["case", SEL, 3, 1.5]);
     }
     applyOpacity(id);
+  }
+
+  let selId = null;
+  /** Mark one photo (by record id) as the selected one on the map. */
+  function setSelectedFeature(id) {
+    for (const src of LOS.store.SOURCE_IDS) {
+      if (!map.getSource(src)) continue;
+      try {
+        if (selId != null && selId !== id) map.setFeatureState({ source: src, id: selId }, { sel: false });
+        if (id != null) map.setFeatureState({ source: src, id }, { sel: true });
+      } catch { /* source mid-reload — re-applied on the next update */ }
+    }
+    selId = id;
   }
   function applyAllStyles() {
     LOS.store.SOURCE_IDS.forEach(applyLayerStyle);
@@ -525,6 +546,7 @@
     clearHover, clearHoverIfAny,
     hoverFromList, endListHover,
     getHoverUrl: () => hoverUrl,
+    setSelectedFeature,
     applyLayerStyle, applyAllStyles, applyFilters, applyTerrain,
     rebuildCones, rebuildConesDebounced,
     coneRadiusMeters,

@@ -1,0 +1,69 @@
+# Changelog
+
+All notable changes to the Line of Sight tool. Versions follow
+[semantic versioning](https://semver.org/). Every release from 0.5.0 on is also
+archived under [`versions/`](versions/) and can be opened at
+`https://daanvr.github.io/Line-of-Sight-tool/versions/<version>/` — the site
+root always serves the latest version. In the tool, click the version badge
+next to the title to see this list and open an older version.
+
+## 1.0.0 — 2026-12-03
+
+**Gallery, uploader series, zoom, wishes & versions**
+
+- **Photo list:** big camera / subject badges that are also the place/move
+  buttons (green ✓ = set, dashed red ＋ = missing, pink = unsaved edit), a
+  coloured stripe per row (complete / half / none), and filters on
+  has / missing camera and subject location.
+- **"Location not needed?" estimate** per photo without a location, from
+  Commons' hidden categories *Location not applicable*, *Location withheld*
+  and *Location possible*, the file type, and category-name hints. Filter to
+  hide those photos; in the big viewer, one click marks a file
+  *Location not applicable* on Commons.
+- **Gallery view:** browse a category, a depicted item (SDC P180), the
+  uploader's upload series, the photos the uploader took around the same time,
+  or files with the same name pattern; pick photos (shift-click for a range)
+  and add them to the list.
+- **Same uploader, same moment:** checks whether the photo is marked *own work*
+  and scans the uploader's uploads for photos taken within ±15 min … ±1 week of
+  this one (capture date, `DateTimeOriginal`).
+- **Where is the selected photo?** A ring on the map, its line of sight drawn
+  brighter, an edge pill when it's off-screen, `F` / ⌖ to fly there, and an
+  optional "map follows the selected photo" setting.
+- **Line of sight on by default** (also switched on once for existing sessions).
+- **`W` / `S` without a list** step back and forth through the photos you
+  selected before.
+- **Zoom in the big viewer:** hover for 100 % (one image pixel per screen
+  pixel), click for 200 %. The original file starts loading as soon as the
+  photo opens; the zoom stays inside the photo's frame.
+- **Under the big photo:** uploader (own work?), capture date, depicted items
+  and all categories (hidden ones folded away) — each opens in the gallery.
+- **Wishes & feedback:** file a wish, follow its status and discussion. Each
+  wish is a wiki page under `User:Daanvr/Line of Sight tool/Tickets` on Commons.
+- **Versions:** version number, this changelog in the tool, archived older
+  versions, and a notice when a newer version is live.
+- Dev server sends `Cache-Control: no-store`; geosearch retries once after an
+  API hiccup instead of showing "0 photos".
+
+## 0.5.0 — 2026-07-14
+
+- Edit summaries carry a short M-id deep link back to the tool; no redundant
+  attribution.
+
+## 0.4.0 — 2026-07-14
+
+- Client-side OAuth 2.0 sign-in (PKCE): saving works from any static host,
+  GitHub Pages included. Structured data (SDC) saved alongside the wikitext.
+
+## 0.3.0 — 2026-07-14
+
+- Edit mode (drag / click-to-place, undo/redo, edit list), photo list (tray),
+  hidden photos, category search. Code split into modules.
+
+## 0.2.0 — 2026-06-24
+
+- UI state persisted in the browser; panel collapsed by default.
+
+## 0.1.0 — 2026-06-24
+
+- First version: Wikimedia Commons photos as direction cones on 3D terrain.

@@ -90,8 +90,13 @@
   const urlView = LOS.persist.readHash();
 
   LOS.images.init();
+  LOS.history.init(restored.history);
   LOS.mapView.init({ startView: urlView || restored.mapView, search: restored.search });
   LOS.tray.init(restored.hidden);
+  LOS.locate.init();
+  LOS.gallery.init();
+  LOS.tickets.init();
+  LOS.versionUI.init(restored.seenVersion);
   LOS.viewer.init(restored);
   LOS.categories.init();
   LOS.select.init();

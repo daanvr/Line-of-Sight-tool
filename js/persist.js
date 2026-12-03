@@ -11,6 +11,10 @@
   const U = LOS.util;
 
   const LS_KEY = "los-state-v1"; // schema is stable across refactors — old sessions must load
+  // Settings added in 1.0.0 live under their own key: archived versions
+  // (versions/X.Y.Z/) rewrite LS_KEY without the keys they don't know, and
+  // must not wipe these.
+  const LS_KEY2 = "los-ui-v2";
 
   /** Hydrate LOS.settings from localStorage. Runs BEFORE the map, panel, and
       layers are built so everything comes up exactly as it was left. Returns
@@ -23,13 +27,30 @@
       pendingModal: null,  // {url,title} photo to re-open on load
       lastModal: null,     // {url,title} last photo opened big — H reopens it
       hidden: [],          // photo urls hidden from the tray list
+      history: [],         // [{url,title}] previously selected photos (W/S without a list)
+      seenVersion: null,   // last version whose "what's new" the user saw
     };
+    let s2 = null;
+    try { s2 = JSON.parse(localStorage.getItem(LS_KEY2) || "null"); } catch { s2 = null; }
+    const settings = LOS.settings;
+    if (s2 && typeof s2 === "object") {
+      if (typeof s2.follow === "boolean") settings.follow = s2.follow;
+      if (s2.trayFilter) {
+        for (const k of Object.keys(settings.trayFilter)) {
+          if (s2.trayFilter[k] !== undefined) settings.trayFilter[k] = s2.trayFilter[k];
+        }
+      }
+      if (Array.isArray(s2.history)) {
+        restored.history = s2.history.filter((h) => h && typeof h.url === "string" && typeof h.title === "string");
+      }
+      if (typeof s2.seenVersion === "string") restored.seenVersion = s2.seenVersion;
+    }
+
     let s;
     try { s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); }
     catch { s = null; }
     if (!s || typeof s !== "object") return restored;
 
-    const settings = LOS.settings;
     if (s.config) {
       for (const layer of Object.keys(settings.layers)) {
         const sv = s.config[layer];
@@ -38,6 +59,10 @@
           if (sv[k] !== undefined) settings.layers[layer][k] = sv[k];
         }
       }
+      // One-time migration (1.0.0): the line of sight became ON by default.
+      // Sessions saved before that carry the old default (off) — flip it
+      // once; after that the user's own choice sticks.
+      if (!(s2 && s2.linesMigrated)) settings.layers.lines.visible = true;
     }
     if (s.filters) {
       for (const k of Object.keys(settings.filters)) {
@@ -87,6 +112,13 @@
         };
       }
       localStorage.setItem(LS_KEY, JSON.stringify(state));
+      localStorage.setItem(LS_KEY2, JSON.stringify({
+        linesMigrated: true,
+        follow: LOS.settings.follow,
+        trayFilter: LOS.settings.trayFilter,
+        history: LOS.history ? LOS.history.list().slice(-100) : [],
+        seenVersion: LOS.versionUI ? LOS.versionUI.seenVersion() : null,
+      }));
     } catch { /* storage disabled / full / serialization issue — ignore */ }
   }
   const saveDebounced = U.debounce(save, 200);

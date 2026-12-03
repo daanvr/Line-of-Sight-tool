@@ -41,7 +41,10 @@
     return { verifier, challenge: b64url(new Uint8Array(digest)) };
   }
 
-  const redirectUri = () => new URL("callback.html", location.href).href;
+  // Always the ROOT callback (the one registered with the OAuth consumer),
+  // also from archived copies under versions/X.Y.Z/ — same origin, so the
+  // postMessage / storage hand-off works from there too.
+  const redirectUri = () => new URL("callback.html", location.href.replace(/\/versions\/[^/]+\/.*$/, "/")).href;
 
   // ---- Sign-in (popup; full-page redirect when the popup is blocked) -------------
   function login() {

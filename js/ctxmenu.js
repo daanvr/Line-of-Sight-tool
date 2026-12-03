@@ -52,6 +52,7 @@
     const inTray = LOS.tray.isPinned(url);
     let html = `<div class="cm-head">${U.escapeHtml(U.prettyTitle(title))}</div>` +
       '<button class="cm-item" data-act="open">🖼 Open photo (H)</button>' +
+      '<button class="cm-item" data-act="related">▦ Related photos (gallery)</button>' +
       `<button class="cm-item" data-act="camera">📷 ${rec?.cam ? "Move" : "Set"} camera location (C)</button>` +
       `<button class="cm-item" data-act="object">⭕ ${rec?.obj ? "Move" : "Set"} subject location (O)</button>` +
       (inTray
@@ -112,6 +113,7 @@
     else if (act === "unhide") LOS.tray.unhidePhoto(url);
     else if (act === "unedit") LOS.edit.removeEdit(parseInt(btn.getAttribute("data-i"), 10));
     else if (act === "cat") LOS.categories.openCategoryView(btn.getAttribute("data-cat"));
+    else if (act === "related") LOS.gallery.openFor(title);
   }
 
   function init() {

@@ -6,7 +6,9 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/**
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.0.0** ·
+[changelog](CHANGELOG.md) · older versions under
+[`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
 It's a static page (no build step) using
 [Mapbox GL JS](https://www.mapbox.com/mapbox-gljs) and the public Wikimedia Commons API:
@@ -29,10 +31,43 @@ classic scripts so opening the file directly (no server) still works.
   hide it from the list, undo its individual edits, or browse its categories (with file
   and subcategory counts) to pull more photos into the list.
 - **Photo list (tray)** — filled by lassoing an area, by a `?files=` link, from a category
-  search, or via right-click → "Add to the photo list". Hover a row for the big preview,
-  click to select, ↑/↓ (or `W`/`S`) to walk the list. Hide distracting photos with the ✕ on a
+  search, from the gallery, or via right-click → "Add to the photo list". Every row shows
+  two big **location badges** — 📷 Camera and ◎ Subject — green ✓ when set, dashed red ＋
+  when missing, pink while unsaved; the badge *is* the button (click it, then click the
+  map, to place or move that location). Filter the list on has / missing camera and
+  subject location, and hide photos that probably don't need a location. Hover a row for
+  the big preview, click to select, ↑/↓ (or `W`/`S`) to walk the list. Hide distracting photos with the ✕ on a
   row (or right-click the row); the 👁 button shows the hidden ones and restores them one by
   one or all at once (hiding is list-only — the map markers stay, and it persists).
+- **Does it need a location?** — photos without a location get an estimate: Commons marks
+  "no location needed" with the hidden category *Location not applicable* (and
+  *Location withheld* for privacy, *Location possible* the other way round) — there is no
+  template or structured-data statement in common use for it. On top of those explicit
+  markers the tool looks at the file type (SVG, PDF, audio, video…) and category-name hints
+  (screenshot, logo, diagram, map, portrait, studio, scan, painting…). The big viewer
+  offers one click to mark a file *Location not applicable* on Commons.
+- **Gallery** — a big grid to pick photos from: a category, a depicted item (structured
+  data P180), the uploader's **upload series** (uploaded right before/after), the photos
+  the uploader **took around the same time** (it checks *own work*, then scans the
+  uploader's uploads around this one and keeps those whose capture date is within
+  ±15 min … ±1 week), or files with the **same name pattern**. Click to pick (shift-click
+  for a range), then add them to the list. Opened from "Related photos" in the big viewer,
+  the ▦ button on the list, right-click on a photo, or a category in the category search.
+- **Where is the selected photo?** — it gets a ring on the map and a brighter line of
+  sight; an edge pill points to it when it's off-screen; `F` (or ⌖) flies there. Turn on
+  "Map follows the selected photo" in the panel to have the map go to each newly selected
+  photo that isn't already in view.
+- **Big viewer** — hover the photo for **100 %** (one image pixel per screen pixel), click
+  for **200 %**; the original file starts loading the moment the photo opens and the zoom
+  stays inside the photo's frame. Below it: uploader (own work?), capture date, depicted
+  items and every category (hidden ones folded away) — each opens in the gallery.
+- **Wishes & feedback** — file a wish, follow its status and discussion, comment. Each wish
+  is a wiki page under
+  [User:Daanvr/Line of Sight tool/Tickets](https://commons.wikimedia.org/wiki/User:Daanvr/Line_of_Sight_tool/Tickets)
+  on Commons, written through the API with your Wikimedia sign-in.
+- **Versions** — the version badge next to the title opens the changelog and links to every
+  archived version (`/versions/X.Y.Z/`), so you can go back to an earlier version; an open
+  tab tells you when a newer version is live.
 - **Category search** — the box at the top of the list suggests the categories of the photos
   currently in view (most-used first, always with `N files · M subcats` counts), supports
   prefix search of all Commons categories, and drills into subcategories; one click adds a
@@ -68,6 +103,8 @@ classic scripts so opening the file directly (no server) still works.
 | `H` (hold) | Flip to the other view while held — see the map behind an open photo, or the last photo over the map. Releasing returns to where you were. |
 | `Space` | Toggle between the map and the last opened photo. |
 | `↑`/`↓` or `W`/`S` | Walk the photo list (shows each photo's preview). Also works while a photo is open big — the big image follows. |
+| `W` / `S` (no list open) | Step back / forward through the photos you selected before. |
+| `F` | Fly the map to the selected photo (its whole line of sight). |
 | `C` or `Q` | Place/move the **camera** location of the selected photo by clicking the map. |
 | `O` or `E` | Place/move the **object** (subject) location of the selected photo. |
 | `A` / `D` | Undo / redo (also `⌘Z` / `⇧⌘Z`). |
@@ -125,8 +162,49 @@ The sign-in popup needs the exact registered callback, so on `localhost` either:
 Any static server does:
 
 ```sh
-python3 serve.py          # → http://localhost:8000/
+python3 serve.py          # → http://localhost:8000/  (sends no-store, so edits show on reload)
 ```
+
+## Wishes (tickets) on Commons
+
+Each wish is the page `User:Daanvr/Line of Sight tool/Tickets/<n>`; the list is read
+anonymously with `list=allpages`, and writes go through the action API as the signed-in
+user. The page format is plain wikitext, readable and editable on the wiki:
+
+```
+== <title> ==
+<!-- los-ticket status: open -->
+'''Status: open''' · filed by ~~~ · 2026-12-03 · via the Line of Sight tool v1.0.0
+
+<description>
+
+=== Discussion ===
+* <comment> — ~~~~
+```
+
+Statuses: `open`, `planned`, `in progress`, `done`, `declined` (only `TICKET_ADMINS` in
+`js/config.js` get the status dropdown; anyone can still edit the page on the wiki).
+
+**OAuth grants:** commenting and changing a status are edits of existing pages, which the
+current consumer's *Edit existing pages* grant covers. **Creating** the subpage for a new
+wish needs *Create, edit, and move pages*, which the registered consumer doesn't have.
+Until it does, a new wish is added as a new **section of the root page**
+`User:Daanvr/Line of Sight tool/Tickets` (an edit), and shows up in the list just the
+same — that root page must exist. MediaWiki can't add grants to an existing consumer:
+register a new version of the consumer with both grants, then put its client ID in
+`OAUTH_CLIENT_ID` (works for its owner at once; other accounts after approval).
+
+## Versions
+
+The site root always serves the latest version; every release is also copied to
+`versions/X.Y.Z/` (archived copies sign in through the root `callback.html`, so saving
+keeps working there). To release:
+
+1. Bump `VERSION` in `js/version.js`, `version` in `version.json`, and the `?v=`
+   cache-busters in `index.html`.
+2. Add the release on top of `CHANGELOG` in `js/version.js` and in `CHANGELOG.md`.
+3. `sh tools/release.sh` — checks the numbers agree and archives the version.
+4. Commit and push to `main`; GitHub Pages publishes it.
 
 ## Usage
 
@@ -148,6 +226,7 @@ preload any `?files=` photos).
 | File | Owns |
 | --- | --- |
 | `js/util.js` | pure helpers: geometry, formatting, HTML escaping/sanitising, debounce |
+| `js/version.js` | the running version, the changelog, archived versions |
 | `js/config.js` | constants (`LOS.config`) and persisted user settings (`LOS.settings`) |
 | `js/status.js` | the status pill |
 | `js/images.js` | direct Commons thumb URLs (md5 path) + the in-session image cache |
@@ -157,7 +236,13 @@ preload any `?files=` photos).
 | `js/map.js` | the Mapbox map: layers, styling, filters, cones, hover/dim, event routing |
 | `js/panel.js` | the layers · filters · basemap panel |
 | `js/viewer.js` | hover preview + full-size modal + H-key peek |
-| `js/tray.js` | the photo list: selection, hidden photos, thumbnails |
+| `js/tray.js` | the photo list: selection, location badges, filters, hidden photos, thumbnails |
+| `js/history.js` | previously selected photos (`W`/`S` with no list) |
+| `js/locate.js` | the selected photo on the map: ring, edge pill, fly-to, follow |
+| `js/geoneed.js` | the "does it need a location?" estimate |
+| `js/gallery.js` | the gallery: category / depicts / upload series / same time / name series |
+| `js/tickets.js` | wishes & feedback, stored as wiki pages on Commons |
+| `js/versionui.js` | version badge, what's new / older versions, update notice |
 | `js/categories.js` | the category search box (suggest / search / drill-down / add) |
 | `js/select.js` | polygon selection |
 | `js/edit.js` | edit mode: drag, click-to-place, undo/redo, overlay, edit list |

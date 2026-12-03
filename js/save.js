@@ -252,6 +252,83 @@
     }
   }
 
+  // ---- Generic authenticated action-API writes (tickets, markers) ------------------
+  /** Make sure we're signed in. Call straight from a click handler: login()
+      opens its popup synchronously. Returns a token or null. */
+  async function ensureToken() {
+    if (!LOS.auth.hasSession()) {
+      const ok = await LOS.auth.login();
+      if (!ok) return null;
+    }
+    const token = await LOS.auth.getToken();
+    if (!token) LOS.status.set("Sign-in expired — try again to sign in", false);
+    return token;
+  }
+
+  /** POST to the action API as the signed-in user (CSRF token fetched per
+      call). Throws an Error whose `.code` is the API error code. */
+  async function actionPost(params, token) {
+    const tJ = await sdcCall("action=query&meta=tokens&type=csrf&format=json", token);
+    const csrf = tJ.query?.tokens?.csrftoken;
+    if (!csrf || csrf === "+\\") throw new Error("no CSRF token (OAuth session not accepted)");
+    const body = new URLSearchParams({ format: "json", formatversion: "2", maxlag: "5", ...params, token: csrf });
+    const r = await fetch(SDC_API, {
+      method: "POST", body,
+      headers: { "Authorization": `Bearer ${token}`, "Api-User-Agent": C.USER_AGENT },
+    });
+    if (!r.ok) throw new Error(`request failed (HTTP ${r.status})`);
+    const j = await r.json();
+    if (j.error) {
+      const e = new Error(j.error.info || j.error.code);
+      e.code = j.error.code;
+      throw e;
+    }
+    return j;
+  }
+
+  // ---- "Location not applicable" marker ---------------------------------------------
+  /** Add [[Category:Location not applicable]] to a file page (an edit of an
+      existing page — fine with the consumer's "edit existing pages" grant). */
+  async function markLocationNotApplicable(title, rec) {
+    const token = await ensureToken();
+    if (!token) return false;
+    try {
+      const endpoint = C.REST_API + encodeURIComponent(title);
+      const headers = { "Authorization": `Bearer ${token}`, "Api-User-Agent": C.USER_AGENT };
+      const g = await fetch(endpoint, { headers });
+      if (!g.ok) throw new Error(`couldn't fetch wikitext (HTTP ${g.status})`);
+      const page = await g.json();
+      let text = page.source;
+      if (!/\[\[\s*category\s*:\s*location[ _]not[ _]applicable\s*[\]|]/i.test(text)) {
+        const cat = "[[Category:Location not applicable]]";
+        const re = /\[\[\s*category\s*:[^\]]*\]\][^\n]*/gi;
+        let last = null, m;
+        while ((m = re.exec(text))) last = m;
+        text = last
+          ? text.slice(0, last.index + last[0].length) + "\n" + cat + text.slice(last.index + last[0].length)
+          : text.replace(/\s*$/, "") + "\n" + cat + "\n";
+        const link = rec ? deepLink(rec) : C.TOOL_URL;
+        const r = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ source: text, comment: `Location not applicable (no geolocation needed) — ${link}`, latest: { id: page.latest.id } }),
+        });
+        if (!r.ok) {
+          let msg = `save failed (HTTP ${r.status})`;
+          try { const err = await r.json(); if (err && err.message) msg = err.message; } catch { /* non-JSON */ }
+          throw new Error(msg);
+        }
+      }
+      LOS.geoneed.markNA(title);
+      LOS.tray.refreshMeta();
+      LOS.status.set(`Marked “location not applicable”: ${U.prettyTitle(title)} ✓`, false);
+      return true;
+    } catch (err) {
+      LOS.status.set(`Couldn't mark ${U.prettyTitle(title)} — ${err.message}`, false);
+      return false;
+    }
+  }
+
   // ---- The Save button ------------------------------------------------------------------
   async function saveEdits() {
     if (saving) return;
@@ -312,6 +389,7 @@
 
   LOS.save = {
     init, saveEdits,
+    ensureToken, actionPost, markLocationNotApplicable,
     isSaving: () => saving,
     hasToken: () => LOS.auth.hasSession(),
     isFailed: () => saveFailed,

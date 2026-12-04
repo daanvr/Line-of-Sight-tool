@@ -342,7 +342,7 @@
   // ---- Edit toolbar + list UI -------------------------------------------------------------
   function updateEditUI() {
     const n = editPtr;
-    $editbar.classList.toggle("show", editMode || edits.length > 0);
+    $editbar.classList.toggle("show", editMode || edits.length > 0 || !!LOS.savelog?.count());
     $editToggle.classList.toggle("active", editMode);
     document.getElementById("edit-btn")?.classList.toggle("active", editMode);
     $editCount.textContent = U.plural(n, "edit");

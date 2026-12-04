@@ -104,6 +104,7 @@
   LOS.auth.init();
   LOS.save.init();
   LOS.autosave.init();
+  LOS.savelog.init();
   LOS.ctxmenu.init();
   LOS.keys.init();
 

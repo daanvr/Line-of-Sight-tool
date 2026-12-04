@@ -10,10 +10,20 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.3.0", date: "2026-12-04", archived: true,
+      title: "Failed saves list; edit conflicts (HTTP 409) retried",
+      changes: [
+        "HTTP 409 (edit conflict: the file page got a newer revision while saving, often our own previous save that Commons hadn't caught up with) is now retried by re-reading the page, up to 3 times.",
+        "If someone else changed that location in the meantime, the save stops instead of overwriting them.",
+        "New “⚠ failed” list in the edit bar: every failed save with a link to the file, the coordinates that were being saved (copy buttons), the template to paste, and the reason in plain words. Kept after a reload; “copy all” gives it as text.",
+        "No automatic retry when a retry can't help (someone else's change, signed out, no permission, file gone).",
+      ],
+    },
     {
       v: "1.2.0", date: "2026-12-03", archived: true,
       title: "Gallery: photos at their own shape, scrolling fixed",

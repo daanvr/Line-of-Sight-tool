@@ -7,6 +7,27 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.3.0 — 2026-12-04
+
+**Failed saves list; edit conflicts (HTTP 409) retried**
+
+- **HTTP 409** is Commons' *edit conflict*: the save says "based on revision X"
+  and the file page has a newer one by then. Mostly that's our own previous
+  save of the same photo (its structured-data edits are revisions too) that the
+  read copy didn't show yet, which autosave made likely. The tool now always
+  reads the newest revision and, on a 409, re-reads and redoes the edit, up to
+  3 times.
+- If someone else changed that same location in the meantime, the save stops
+  instead of overwriting their change.
+- **⚠ failed** in the edit bar lists every save that still failed: a link to
+  the file, the coordinates that were being saved (with copy buttons and the
+  previous position), the `{{Location dec}}` / `{{Object location dec}}`
+  template to paste, an "Edit on Commons" link, and the reason in plain words.
+  Kept in the browser after a reload (unsaved edits aren't), "copy all" gives
+  everything as text, and an entry clears itself when a later save works.
+- No automatic retry when it can't help: someone else's change, signed out,
+  no permission, or the file is gone.
+
 ## 1.2.0 — 2026-12-03
 
 **Gallery: photos at their own shape, scrolling fixed**

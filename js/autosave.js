@@ -62,8 +62,12 @@
     if (res.failures.length) {
       const n = (fails.get(url) || 0) + 1;
       fails.set(url, n);
-      if (n < MAX_FAILS) touch(url, 30 * n);
-      else LOS.status.set(`Autosave keeps failing for ${U.prettyTitle(rec.title)}: use Save to retry`, false);
+      if (n < MAX_FAILS && res.retryable) touch(url, 30 * n); // not after a real conflict
+      else {
+        fails.delete(url);
+        LOS.status.set(`Autosave keeps failing for ${U.prettyTitle(rec.title)}: see ⚠ failed for the coordinates, or use Save to retry`, false);
+        LOS.savelog?.show();
+      }
     } else {
       fails.delete(url);
     }

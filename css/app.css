@@ -419,6 +419,41 @@ html, body {
   overflow: hidden;
 }
 #editlist.show { display: flex; }
+#editbar #fail-btn {
+  border: 1px solid #ff8a5b; background: rgba(255,120,70,.16); color: #ffb48f;
+  border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+#editbar #fail-btn:hover { background: rgba(255,120,70,.3); }
+#savefail {
+  position: absolute; top: 104px; left: 50%; transform: translateX(-50%); z-index: 8;
+  width: 440px; max-width: 94vw; max-height: 66vh; display: none; flex-direction: column;
+  background: var(--panel); border: 1px solid #ff8a5b; border-radius: 12px; box-shadow: var(--shadow);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow: hidden;
+}
+#savefail.show { display: flex; }
+#savefail .ehead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--panel-border); font-size: 12px; font-weight: 600; }
+#savefail .sfh-btns { display: flex; gap: 4px; align-items: center; }
+#savefail .sfh-btns button, #savefail .sf button {
+  background: rgba(255,255,255,.06); border: 1px solid var(--panel-border); color: var(--text);
+  border-radius: 6px; padding: 2px 7px; font-size: 10.5px; cursor: pointer;
+}
+#savefail .sfh-btns button:hover, #savefail .sf button:hover { border-color: var(--los); }
+#savefail #savefail-close { background: none; border: 0; color: var(--muted); font-size: 15px; }
+#savefail .eitems { overflow-y: auto; padding: 6px; }
+#savefail .empty { padding: 12px; font-size: 11.5px; color: var(--muted); }
+#savefail .sf { padding: 8px 9px; border-radius: 8px; background: rgba(255,255,255,.03); margin-bottom: 6px; font-size: 11.5px; }
+#savefail .sf-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+#savefail .sf-h a { color: var(--los); text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#savefail .sf-t { color: var(--muted); font-size: 10px; flex: none; }
+#savefail .sf-err { color: #ffb48f; margin: 4px 0 6px; line-height: 1.35; }
+#savefail .sf-p, #savefail .sf-w { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+#savefail .sf-k { width: 66px; color: var(--muted); }
+#savefail .sf-w { padding-left: 72px; }
+#savefail code { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(0,0,0,.35); padding: 1px 5px; border-radius: 4px; user-select: all; }
+#savefail .sf-w code { color: var(--muted); }
+#savefail .sf-was { color: var(--muted); font-size: 10px; }
+#savefail .sf-a { display: flex; gap: 6px; align-items: center; margin-top: 7px; flex-wrap: wrap; }
+#savefail .sf-a a { color: var(--los); text-decoration: none; margin-right: auto; }
 #editlist .ehead {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 12px; font-weight: 600; font-size: 12px;

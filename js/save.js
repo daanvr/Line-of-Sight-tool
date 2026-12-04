@@ -135,47 +135,82 @@
   }
 
   // ---- Saving one photo (wikitext via the Core REST API) -------------------------------
+  /** An Error that knows where it happened and the HTTP status, so the failed-
+      saves list can explain it ("phase": wikitext | sdc | conflict). */
+  function saveError(message, status, phase) {
+    return Object.assign(new Error(message), { status, phase });
+  }
+  async function httpError(r, phase) {
+    let msg = `HTTP ${r.status}`;
+    try {
+      const err = await r.json();
+      if (err && (err.message || err.messageTranslations)) msg += ` — ${err.message || Object.values(err.messageTranslations)[0]}`;
+    } catch { /* non-JSON error body */ }
+    return saveError(msg, r.status, phase);
+  }
+  const tplInner = (text, kind) => {
+    const f = findTemplate(text, kind === "camera" ? CAMERA_TPLS : OBJECT_TPLS);
+    return f ? normTpl(f.inner) : null;
+  };
+
   /** Save one photo. `snap` is the state captured when the save started:
-      edits made while it runs (autosave!) must not slip in half-way. */
+      edits made while it runs (autosave!) must not slip in half-way.
+
+      HTTP 409 = edit conflict: the PUT says "based on revision X" and the page
+      has a newer one. Usually harmless: our own previous save of this photo
+      (its SDC edits are revisions too) that the read copy (cached ~5 s, or a
+      lagging replica) didn't show yet. So re-read and redo, up to 3 tries,
+      unless someone else changed THIS location in between: then stop. */
   async function savePhotoEdits(rec, token, snap) {
     const endpoint = C.REST_API + encodeURIComponent(rec.title);
     const headers = {
       "Authorization": `Bearer ${token}`,
       "Api-User-Agent": C.USER_AGENT,
     };
-    const g = await fetch(endpoint, { headers });
-    if (!g.ok) throw new Error(`couldn't fetch wikitext (HTTP ${g.status})`);
-    const page = await g.json();
-    let text = page.source;
-    const parts = [], descs = [];
     // A location can be moved or added here, never removed (no position = nothing to write).
-    if (snap.cam && LOS.store.posChanged(snap.cam, snap.origCam)) {
-      text = applyLocToWikitext(text, "camera", snap.cam);
-      parts.push("camera");
-      descs.push(describeEdit("camera", snap.origCam, snap.cam));
-    }
-    if (snap.obj && LOS.store.posChanged(snap.obj, snap.origObj)) {
-      text = applyLocToWikitext(text, "object", snap.obj);
-      parts.push("object");
-      descs.push(describeEdit("object", snap.origObj, snap.obj));
-    }
-    if (!parts.length) return;
-    const r = await fetch(endpoint, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", ...headers },
-      body: JSON.stringify({
-        source: text,
-        comment: editSummary(descs, rec),
-        latest: { id: page.latest.id },
-      }),
-    });
-    if (!r.ok) {
-      let msg = `save failed (HTTP ${r.status})`;
-      try {
-        const err = await r.json();
-        if (err && err.message) msg = err.message;
-      } catch { /* non-JSON error body */ }
-      throw new Error(msg);
+    const want = [];
+    if (snap.cam && LOS.store.posChanged(snap.cam, snap.origCam)) want.push("camera");
+    if (snap.obj && LOS.store.posChanged(snap.obj, snap.origObj)) want.push("object");
+    if (!want.length) return;
+
+    let firstSeen = null; // location templates as they were on the first read
+    let parts = [];
+    for (let attempt = 0; ; attempt++) {
+      const g = await fetch(endpoint, { headers, cache: "no-store" });
+      if (!g.ok) throw saveError(`couldn't read the file page (HTTP ${g.status})`, g.status, "wikitext");
+      const page = await g.json();
+      let text = page.source;
+      const seen = Object.fromEntries(want.map((k) => [k, tplInner(text, k)]));
+      if (!firstSeen) firstSeen = seen;
+      else {
+        const changed = want.filter((k) => seen[k] !== firstSeen[k]);
+        if (changed.length) {
+          throw saveError(`someone else changed the ${changed.join(" and ")} location on Commons while this save was running`, 409, "conflict");
+        }
+      }
+      const descs = [];
+      parts = [];
+      for (const kind of want) {
+        const pos = kind === "camera" ? snap.cam : snap.obj;
+        text = applyLocToWikitext(text, kind, pos);
+        parts.push(kind);
+        descs.push(describeEdit(kind, kind === "camera" ? snap.origCam : snap.origObj, pos));
+      }
+      const r = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({
+          source: text,
+          comment: editSummary(descs, rec),
+          latest: { id: page.latest.id },
+        }),
+      });
+      if (r.ok) break;
+      if (r.status === 409 && attempt < 2) {
+        await new Promise((res) => setTimeout(res, 1500 * (attempt + 1))); // let replicas catch up
+        continue;
+      }
+      throw await httpError(r, "wikitext");
     }
     // Keep the structured data (SDC) in sync with the wikitext templates.
     if (rec.pageId) await saveSDCEdits(rec, token, parts, snap);
@@ -196,9 +231,9 @@
     if (params instanceof URLSearchParams) { opts.method = "POST"; opts.body = params; }
     else url += `&${params}`;
     const r = await fetch(url, opts);
-    if (!r.ok) throw new Error(`SDC request failed (HTTP ${r.status})`);
+    if (!r.ok) throw saveError(`HTTP ${r.status}`, r.status, "sdc");
     const j = await r.json();
-    if (j.error) throw new Error(`SDC: ${j.error.info || j.error.code}`);
+    if (j.error) throw saveError(j.error.info || j.error.code, j.error.code === "editconflict" ? 409 : 0, "sdc");
     return j;
   }
 
@@ -211,7 +246,7 @@
 
     const tJ = await sdcCall("action=query&meta=tokens&type=csrf&format=json", token);
     const csrf = tJ.query?.tokens?.csrftoken;
-    if (!csrf || csrf === "+\\") throw new Error("SDC: no CSRF token (OAuth session not accepted)");
+    if (!csrf || csrf === "+\\") throw saveError("no CSRF token (sign-in not accepted)", 0, "sdc");
 
     for (const kind of parts) {
       const prop = kind === "camera" ? SDC_CAMERA_PROP : SDC_OBJECT_PROP;
@@ -351,14 +386,14 @@
     const dirty = LOS.store.dirtyRecs();
     if (!dirty.length) return;
     clearRetryTimer(); // a manual save supersedes any countdown
-    const { savedUrls, failures } = await saveRecs(dirty, token);
+    const { savedUrls, failures, retryable } = await saveRecs(dirty, token);
     if (failures.length) {
-      onSaveFailure();
+      if (retryable) onSaveFailure(); // the automatic retry countdown
+      else { saveFailed = false; updateRetryUI(); }
       LOS.status.set(
         `Save failed for ${U.plural(failures.length, "photo")}` +
         (savedUrls.size ? ` (${savedUrls.size} saved)` : "") +
-        ` — ${failures[0]}`, false);
-      console.warn("Save failures:", failures);
+        ` — ${failures.length === 1 ? failures[0] : "see ⚠ failed for each"}. Details & coordinates: ⚠ failed`, false);
     } else {
       onSaveSuccess();
       LOS.status.set(`Saved ${U.plural(savedUrls.size, "photo")} (wikitext + SDC) ✓`, false);
@@ -372,6 +407,7 @@
     saving = true;
     LOS.edit.updateEditUI();
     const savedUrls = new Set(), failures = [];
+    let retryable = false;
     for (let i = 0; i < recs.length; i++) {
       const rec = recs[i];
       const snap = {
@@ -389,14 +425,19 @@
         savedUrls.add(rec.url);
         if (LOS.store.recDirty(rec)) LOS.autosave?.touch(rec.url); // moved again while saving
         else LOS.autosave?.cancel(rec.url, true);
+        LOS.savelog?.resolve(rec.title);
       } catch (err) {
-        failures.push(`${U.prettyTitle(rec.title)}: ${err.message}`);
+        console.warn("Save failed:", rec.title, err);
+        // Keep what's needed to redo it by hand; manual saves open the list.
+        LOS.savelog?.add(rec, snap, err, { open: !auto });
+        failures.push(`${U.prettyTitle(rec.title)}: ${LOS.savelog ? LOS.savelog.short(err) : err.message}`);
+        if (!LOS.savelog || LOS.savelog.retryable(err)) retryable = true;
       }
     }
     saving = false;
     LOS.edit.renderOverlay();
     LOS.edit.updateEditUI();
-    return { savedUrls, failures };
+    return { savedUrls, failures, retryable };
   }
 
   /** Autosave: save these photos without the sign-in popup or the manual
@@ -411,8 +452,7 @@
     if (saving) return null;
     const res = await saveRecs(recs, token, true);
     if (res.failures.length) {
-      LOS.status.set(`Autosave failed — ${res.failures[0]}`, false);
-      console.warn("Autosave failures:", res.failures);
+      LOS.status.set(`Autosave failed — ${res.failures[0]}. Details & coordinates: ⚠ failed`, false);
     } else {
       LOS.status.set(`Autosaved ${recs.length === 1 ? U.prettyTitle(recs[0].title) : U.plural(res.savedUrls.size, "photo")} ✓`, false);
     }

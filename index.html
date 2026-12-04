@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://commons.wikimedia.org" />
   <link rel="preconnect" href="https://commons.wikimedia.org" crossorigin />
 
-  <link rel="stylesheet" href="css/app.css?v=1.4.0" />
+  <link rel="stylesheet" href="css/app.css?v=1.5.0" />
 </head>
 <body>
   <div id="map"></div>
@@ -38,6 +38,7 @@
   <div id="controls">
     <button class="pbtn" id="edit-btn">✎ Edit photo locations</button>
     <button class="pbtn" id="select-btn">▱ Select photos in an area</button>
+    <button class="pbtn" id="lists-btn" title="Photo lists saved to your user space on Commons — save the photo list, or reopen one">★ Saved photo lists</button>
     <button class="pbtn" id="tickets-btn" title="Wishes &amp; feedback — file a wish, see what's planned and done">💡 Wishes &amp; feedback</button>
     <div id="panel" class="collapsed">
       <div class="phead"><span>Layers · filters · basemap</span><span class="chev">▾</span></div>
@@ -86,7 +87,7 @@
       <input id="cat-search" type="text" placeholder="＋ Add photos from a category…" autocomplete="off" spellcheck="false">
       <div id="cat-results"></div>
     </div>
-    <div class="tactions"><button id="tray-locator">Open all in Locator Tool ↗</button></div>
+    <div class="tactions"><button id="tray-locator">Open all in Locator Tool ↗</button><button id="tray-savelist" title="Save this photo list under a title to your user space on Commons, to come back to later">★ Save list to Commons…</button></div>
     <div id="tray-filter"></div>
     <div class="titems" id="tray-items"></div>
   </div>
@@ -131,6 +132,14 @@
     </div>
   </div>
 
+  <!-- Saved photo lists (js/lists.js). -->
+  <div id="lists">
+    <div class="tkbox">
+      <div class="tk-head"><b>★ Saved photo lists</b><button class="gclose" id="ls-close" aria-label="Close">×</button></div>
+      <div class="tk-body" id="ls-body"></div>
+    </div>
+  </div>
+
   <!-- Version badge, what's new / older versions, update notice (js/versionui.js). -->
   <div id="ver-notice"></div>
   <div id="verpanel">
@@ -149,33 +158,34 @@
   <!-- App modules (classic scripts so file:// still works — no build step).
        util/config/status first, main.js last; everything else talks through
        the LOS namespace at call time, so relative order barely matters. -->
-  <script src="js/util.js?v=1.4.0"></script>
-  <script src="js/version.js?v=1.4.0"></script>
-  <script src="js/config.js?v=1.4.0"></script>
-  <script src="js/status.js?v=1.4.0"></script>
-  <script src="js/images.js?v=1.4.0"></script>
-  <script src="js/api.js?v=1.4.0"></script>
-  <script src="js/store.js?v=1.4.0"></script>
-  <script src="js/persist.js?v=1.4.0"></script>
-  <script src="js/history.js?v=1.4.0"></script>
-  <script src="js/geoneed.js?v=1.4.0"></script>
-  <script src="js/viewer.js?v=1.4.0"></script>
-  <script src="js/tray.js?v=1.4.0"></script>
-  <script src="js/locate.js?v=1.4.0"></script>
-  <script src="js/categories.js?v=1.4.0"></script>
-  <script src="js/gallery.js?v=1.4.0"></script>
-  <script src="js/select.js?v=1.4.0"></script>
-  <script src="js/edit.js?v=1.4.0"></script>
-  <script src="js/auth.js?v=1.4.0"></script>
-  <script src="js/save.js?v=1.4.0"></script>
-  <script src="js/autosave.js?v=1.4.0"></script>
-  <script src="js/savelog.js?v=1.4.0"></script>
-  <script src="js/tickets.js?v=1.4.0"></script>
-  <script src="js/versionui.js?v=1.4.0"></script>
-  <script src="js/ctxmenu.js?v=1.4.0"></script>
-  <script src="js/panel.js?v=1.4.0"></script>
-  <script src="js/map.js?v=1.4.0"></script>
-  <script src="js/keys.js?v=1.4.0"></script>
-  <script src="js/main.js?v=1.4.0"></script>
+  <script src="js/util.js?v=1.5.0"></script>
+  <script src="js/version.js?v=1.5.0"></script>
+  <script src="js/config.js?v=1.5.0"></script>
+  <script src="js/status.js?v=1.5.0"></script>
+  <script src="js/images.js?v=1.5.0"></script>
+  <script src="js/api.js?v=1.5.0"></script>
+  <script src="js/store.js?v=1.5.0"></script>
+  <script src="js/persist.js?v=1.5.0"></script>
+  <script src="js/history.js?v=1.5.0"></script>
+  <script src="js/geoneed.js?v=1.5.0"></script>
+  <script src="js/viewer.js?v=1.5.0"></script>
+  <script src="js/tray.js?v=1.5.0"></script>
+  <script src="js/locate.js?v=1.5.0"></script>
+  <script src="js/categories.js?v=1.5.0"></script>
+  <script src="js/gallery.js?v=1.5.0"></script>
+  <script src="js/select.js?v=1.5.0"></script>
+  <script src="js/edit.js?v=1.5.0"></script>
+  <script src="js/auth.js?v=1.5.0"></script>
+  <script src="js/save.js?v=1.5.0"></script>
+  <script src="js/autosave.js?v=1.5.0"></script>
+  <script src="js/savelog.js?v=1.5.0"></script>
+  <script src="js/tickets.js?v=1.5.0"></script>
+  <script src="js/lists.js?v=1.5.0"></script>
+  <script src="js/versionui.js?v=1.5.0"></script>
+  <script src="js/ctxmenu.js?v=1.5.0"></script>
+  <script src="js/panel.js?v=1.5.0"></script>
+  <script src="js/map.js?v=1.5.0"></script>
+  <script src="js/keys.js?v=1.5.0"></script>
+  <script src="js/main.js?v=1.5.0"></script>
 </body>
 </html>

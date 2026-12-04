@@ -26,10 +26,17 @@
   }
 
   /** `hasUrlView`: the link carried its own #map view, which wins over auto-zoom. */
-  async function preloadFromUrlParams(hasUrlView) {
+  function preloadFromUrlParams(hasUrlView) {
     const req = parseUrlFiles();
     if (!req.titles.length && !req.pageids.length) return;
-    LOS.status.set("Loading photos from the link…", true);
+    loadPhotos(req, { hasUrlView, label: "the link" });
+  }
+
+  /** Load files (titles and/or page ids) into the photo list and zoom to them.
+      Used by ?files= links and by saved photo lists (js/lists.js).
+      `replace`: the list becomes exactly these photos (else they're added). */
+  async function loadPhotos(req, { hasUrlView = false, replace = false, label = "the link" } = {}) {
+    LOS.status.set(`Loading photos from ${label}…`, true);
     const base = { prop: "coordinates", coprop: "type|name", coprimary: "all", colimit: "500", redirects: "1" };
     const pages = [];
     try {
@@ -43,7 +50,7 @@
       }
     } catch (err) {
       console.warn("URL preload failed:", err);
-      LOS.status.set("Couldn't load the photos from the link", false);
+      LOS.status.set(`Couldn't load the photos from ${label}`, false);
       return;
     }
     const urls = [];
@@ -52,8 +59,9 @@
       const rec = LOS.store.addPhoto(pg);
       if (rec) urls.push(rec.url);
     }
-    if (!urls.length) { LOS.status.set("No photos found for the link", false); return; }
+    if (!urls.length) { LOS.status.set(`No photos found for ${label}`, false); return; }
     LOS.store.syncSources();
+    if (replace) LOS.tray.closeTray();
     LOS.tray.addToTray(urls);
     LOS.tray.selectPhoto(urls[0], { preview: true, scroll: true });
     // Auto-zoom to the loaded photos — unless the link carried its own #map
@@ -78,13 +86,14 @@
       return r && !r.cam && !r.obj;
     }).length;
     LOS.status.set(
-      `${U.plural(urls.length, "photo")} loaded from the link` +
+      `${U.plural(urls.length, "photo")} loaded from ${label}` +
       (noLoc ? ` · ${noLoc} without a location` : ""), false);
   }
 
   // ---- Boot ---------------------------------------------------------------------
   // Hydrate settings / basemap / terrain / search / modal state BEFORE the map,
   // panel, and layers are built so everything comes up exactly as it was left.
+  LOS.loadPhotos = loadPhotos;
   const restored = LOS.persist.load();
   // An explicit #map view in the link wins over the saved view and auto-zoom.
   const urlView = LOS.persist.readHash();
@@ -96,6 +105,7 @@
   LOS.locate.init();
   LOS.gallery.init();
   LOS.tickets.init();
+  LOS.lists.init();
   LOS.versionUI.init(restored.seenVersion);
   LOS.viewer.init(restored);
   LOS.categories.init();

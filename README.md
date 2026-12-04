@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.4.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.5.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -64,6 +64,11 @@ classic scripts so opening the file directly (no server) still works.
   for **200 %**; the original file starts loading the moment the photo opens and the zoom
   stays inside the photo's frame. Below it: uploader (own work?), capture date, depicted
   items and every category (hidden ones folded away) — each opens in the gallery.
+- **Saved photo lists** — save the photo list under a title and description to
+  `User:<you>/Line of Sight tool/Photo lists` on Commons (one section per list, with a
+  link that reopens the photos by M-id and a gallery of the files), and reopen saved lists
+  later from **★ Saved photo lists**. The first save may ask you to create that page once
+  with one click, since the sign-in can't create pages.
 - **Wishes & feedback** — file a wish, follow its status and discussion, comment. Wishes live
   under
   [User:Daanvr/Line of Sight tool/Tickets](https://commons.wikimedia.org/wiki/User:Daanvr/Line_of_Sight_tool/Tickets)
@@ -254,6 +259,7 @@ preload any `?files=` photos).
 | `js/geoneed.js` | the "does it need a location?" estimate |
 | `js/gallery.js` | the gallery: category / depicts / upload series / same time / name series |
 | `js/tickets.js` | wishes & feedback, stored as wiki pages on Commons |
+| `js/lists.js` | saved photo lists: one page in your user space, a section per list |
 | `js/versionui.js` | version badge, what's new / older versions, update notice |
 | `js/categories.js` | the category search box (suggest / search / drill-down / add) |
 | `js/select.js` | polygon selection |

@@ -7,6 +7,24 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.5.0 — 2026-12-04
+
+**Save photo lists to your user space** (wish "save photo selections to my user
+space to come back to later")
+
+- **★ Save list to Commons…** on the photo list saves it under a title and a
+  description to one page in your own user space, named after the tool:
+  `User:<you>/Line of Sight tool/Photo lists`.
+- Every list is a section on that page: a link that reopens the photos in the
+  tool (`?files=M123|M456…`, by M-id so renames don't break it) and a
+  `<gallery>` of the files, so the page is useful on Commons too.
+- **★ Saved photo lists** (left, under the map buttons) shows your lists;
+  **Open** loads one back into the photo list, ready to geolocate.
+- The tool's sign-in may not create pages. Then the first save gives a
+  one-click link that opens the new page on Commons with its intro filled in:
+  click *Publish page*, come back, click Save again. After that every save is
+  just a new section.
+
 ## 1.4.0 — 2026-12-04
 
 **Gallery: preview with Space, place with Q / E** (wish "previeuw from gallery")

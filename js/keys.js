@@ -34,6 +34,7 @@
       if (LOS.edit.isPlacing()) { LOS.edit.cancelPlacing(); return; }
       if (LOS.versionUI.isOpen()) { LOS.versionUI.close(); return; }
       if (LOS.tickets.isOpen()) { LOS.tickets.close(); return; }
+      if (LOS.lists.isOpen()) { LOS.lists.close(); return; }
       if (LOS.select.isActive()) { LOS.select.exit(); LOS.status.set("Selection cancelled", false); return; }
       if (LOS.ctxmenu.isOpen()) { LOS.ctxmenu.hide(); return; }
       if (LOS.viewer.isModalOpen()) { LOS.viewer.closeModal(); return; }
@@ -49,7 +50,7 @@
     }
 
     // Overlays that take the keyboard for themselves.
-    if (LOS.tickets.isOpen() || LOS.versionUI.isOpen()) return;
+    if (LOS.tickets.isOpen() || LOS.versionUI.isOpen() || LOS.lists.isOpen()) return;
     if (LOS.gallery.isOpen() && !LOS.viewer.isModalOpen()) {
       // Hover a photo, then Q/E (C/O) place its locations; F shows it on the map.
       if (k === "c" || k === "C" || k === "q" || k === "Q") LOS.gallery.placeKey("camera");

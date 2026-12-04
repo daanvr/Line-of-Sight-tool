@@ -10,10 +10,20 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.4.0";
+  const VERSION = "1.5.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.5.0", date: "2026-12-04", archived: true,
+      title: "Save photo lists to your user space (wish)",
+      changes: [
+        "“★ Save list to Commons…” on the photo list saves it under a title and description to one page in your user space: User:<you>/Line of Sight tool/Photo lists.",
+        "Every list is a section there with a link that reopens the photos in the tool (by M-id, so renames don't break it) and a gallery of the files.",
+        "“★ Saved photo lists” shows your lists; Open loads one back into the photo list, ready to geolocate.",
+        "If the tool can't create pages, the first save gives a one-click link to create the page on Commons (text filled in); after that, saving works from the tool.",
+      ],
+    },
     {
       v: "1.4.0", date: "2026-12-04", archived: true,
       title: "Gallery: preview with Space, place with Q / E (wish)",

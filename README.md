@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.3.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.4.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -52,7 +52,9 @@ classic scripts so opening the file directly (no server) still works.
   the uploader **took around the same time** (it checks *own work*, then scans the
   uploader's uploads around this one and keeps those whose capture date is within
   ±15 min … ±1 week), or files with the **same name pattern**. Click to pick (shift-click
-  for a range), then add them to the list. Opened from "Related photos" in the big viewer,
+  for a range), then add them to the list. Hover a photo and press `Space` to see it big,
+  or `Q` / `E` to place its camera / subject: the gallery steps aside for the map click
+  and comes back afterwards. Opened from "Related photos" in the big viewer,
   the ▦ button on the list, right-click on a photo, or a category in the category search.
 - **Where is the selected photo?** — it gets a ring on the map and a brighter line of
   sight; an edge pill points to it when it's off-screen; `F` (or ⌖) flies there. Turn on
@@ -110,12 +112,13 @@ classic scripts so opening the file directly (no server) still works.
 | Key | Action |
 | --- | --- |
 | `H` (hold) | Flip to the other view while held — see the map behind an open photo, or the last photo over the map. Releasing returns to where you were. |
-| `Space` | Toggle between the map and the last opened photo. |
+| `Space` | Toggle between the map and the last opened photo. In the gallery: open the photo under the mouse big. |
 | `↑`/`↓` or `W`/`S` | Walk the photo list (shows each photo's preview). Also works while a photo is open big — the big image follows. |
 | `W` / `S` (no list open) | Step back / forward through the photos you selected before. |
 | `F` | Fly the map to the selected photo (its whole line of sight). |
 | `C` or `Q` | Place/move the **camera** location of the selected photo by clicking the map. |
 | `O` or `E` | Place/move the **object** (subject) location of the selected photo. |
+| `Q` / `E` in the gallery | Place the camera / subject of the photo under the mouse (or the selected one); the gallery comes back after the map click. |
 | `A` / `D` | Undo / redo (also `⌘Z` / `⇧⌘Z`). |
 | `⇧E` | Toggle edit mode manually. |
 | `Esc` | Cancel placing / selection / menus / viewer / deselect photo / list, in that order. After deselecting, `↑`/`↓` resume where the selection was. |

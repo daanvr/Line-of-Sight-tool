@@ -17,7 +17,12 @@
    (click; shift-click for a range) and add them to the photo list, where
    their locations can be set. Gallery pages are NOT registered in the store
    until added — they're queried with full camera+object coordinates so
-   adding them is exact. */
+   adding them is exact.
+
+   Keyboard (wish "preview from gallery"): hover a photo and press Space to
+   open it big, like hovering a dot on the map. That also selects it, and
+   Q / E (C / O) then place its camera / subject: the gallery steps aside
+   while you click the map, and comes back when the point is placed. */
 (function () {
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
@@ -51,6 +56,8 @@
   let more = null;         // () => Promise — loads the next page of the source, or null
   let tn = null;           // timenear scan state
   let winIdx = 2;          // ±3 hours
+  let hoverT = null;       // title of the tile under the mouse (set on mouse MOVE only)
+  let parked = false;      // hidden while a location is placed on the map
 
   const isOpen = () => $g.classList.contains("show");
 
@@ -81,11 +88,88 @@
   function show() {
     $g.classList.add("show");
     document.body.classList.add("gallery-open");
+    // A tile that happens to be under a still mouse when the gallery appears
+    // is not a choice: only a real mouse move makes a tile the hover target.
+    hoverT = null;
+    parked = false;
   }
   function close() {
     $g.classList.remove("show");
     document.body.classList.remove("gallery-open");
     token++;
+    hoverT = null;
+    parked = false;
+  }
+
+  // ---- Keyboard: Space opens the hovered photo big, Q/E place its locations ---------
+  /** Register a gallery page in the store (so the viewer and placing can use it). */
+  function recFor(t) {
+    const pg = t && pages.get(t);
+    if (!pg) return null;
+    const known = LOS.store.get(LOS.store.urlOf(t));
+    if (known) return known;
+    const rec = LOS.store.addPhoto(pg);
+    if (rec) LOS.store.syncSources();
+    return rec;
+  }
+  /** The photo under the mouse, registered; null when none. */
+  function hoverRec() {
+    if (!isOpen() || !hoverT) return null;
+    const rec = recFor(hoverT);
+    return rec ? { url: rec.url, title: rec.title } : null;
+  }
+
+  /** Q/E/C/O in the gallery: place a location for the hovered photo, or else
+      the selected one. The gallery steps aside for the map click and returns
+      once the point is placed (or Esc cancels). */
+  function placeKey(kind) {
+    const rec = (hoverT && recFor(hoverT)) || LOS.store.get(LOS.tray.getSelectedUrl() || "");
+    if (!rec) {
+      LOS.status.set("Hover a photo first (or open one with Space), then press Q or E", false);
+      return;
+    }
+    LOS.tray.setSelected(rec.url);
+    markCurrent();
+    $g.classList.remove("show");
+    document.body.classList.remove("gallery-open");
+    parked = true;
+    hoverT = null;
+    // Bring the map to the photo, or else to the photo the gallery is for.
+    const ref = ctx && LOS.store.get(LOS.store.urlOf(ctx.title));
+    if (rec.cam || rec.obj) LOS.locate.flyTo(rec.url);
+    else if (ref && (ref.cam || ref.obj)) LOS.locate.flyTo(ref.url);
+    LOS.edit.startPlacing(rec.url, kind);
+    LOS.status.set(`Click the map to place the ${kind === "camera" ? "camera" : "subject"} of ${U.prettyTitle(rec.title)} · Esc to cancel · the gallery comes back after`, false);
+  }
+
+  /** Placing ended (point placed or cancelled): bring a parked gallery back. */
+  function onPlacingDone(placed) {
+    if (!parked) return;
+    parked = false;
+    setTimeout(() => {
+      if (isOpen() || LOS.edit.isPlacing()) return;
+      show();
+      renderGrid(); // the badges show the new location
+      if (placed) LOS.status.set("Placed ✓ · back in the gallery (Esc closes it to stay on the map)", false);
+    }, placed ? 700 : 0); // a moment to see the point land
+  }
+
+  /** F in the gallery: close it and show the hovered / selected photo on the map. */
+  function locateKey() {
+    const rec = (hoverT && recFor(hoverT)) || LOS.store.get(LOS.tray.getSelectedUrl() || "");
+    if (!rec) return;
+    LOS.tray.setSelected(rec.url);
+    if (rec.cam || rec.obj) close();
+    LOS.locate.flyTo(rec.url);
+  }
+
+  /** Outline the selected photo (the one Q/E place for). */
+  function markCurrent() {
+    if (!isOpen() && !parked) return;
+    const sel = LOS.tray.getSelectedUrl();
+    $grid.querySelectorAll(".gtile").forEach((el) => {
+      el.classList.toggle("cur", !!sel && LOS.store.urlOf(el.getAttribute("data-t")) === sel);
+    });
   }
 
   /** Open a source directly (category chip, depicts chip, uploader chips).
@@ -183,14 +267,15 @@
     const thumb = LOS.images.thumbUrl(t, tw);
     const fallback = LOS.images.filePathUrl(t, tw);
     const isRef = ctx && t === ctx.title;
+    const isCur = url === LOS.tray.getSelectedUrl();
     const sub = pg._sub ? `<div class="gs">${U.escapeHtml(pg._sub)}</div>` : "";
-    return `<div class="gtile${selected.has(t) ? " sel" : ""}${inList ? " inlist" : ""}${isRef ? " ref" : ""}" data-t="${U.escapeHtml(t)}"${known ? "" : " data-guess"} style="${tileStyle(r)}">` +
+    return `<div class="gtile${selected.has(t) ? " sel" : ""}${inList ? " inlist" : ""}${isRef ? " ref" : ""}${isCur ? " cur" : ""}" data-t="${U.escapeHtml(t)}"${known ? "" : " data-guess"} style="${tileStyle(r)}">` +
       `<div class="gimg">` +
         `<img data-src="${U.escapeHtml(thumb)}" data-fallback="${U.escapeHtml(fallback)}" alt="" decoding="async">` +
         `<span class="gb gb-cam ${l.cam ? "has" : "miss"}" title="${l.cam ? "Has a camera location" : "No camera location"}">📷</span>` +
         `<span class="gb gb-obj ${l.obj ? "has" : "miss"}" title="${l.obj ? "Has a subject location" : "No subject location"}">◎</span>` +
         `<span class="gtags">${isRef ? '<span class="gref">this photo</span>' : ""}${inList ? '<span class="ginl">in list</span>' : ""}</span>` +
-        `<button class="gopen" title="Open big">⤢</button>` +
+        `<button class="gopen" title="Open big (hover + Space)">⤢</button>` +
       `</div>` +
       `<div class="gcap">${U.escapeHtml(U.prettyTitle(t))}</div>${sub}` +
       `<div class="ggn">${!(l.cam && l.obj) ? LOS.geoneed.tagHtml(t) : ""}</div>` +
@@ -230,7 +315,8 @@
     $grid.querySelectorAll("img[data-src]").forEach((im) => obs.observe(im));
   }
 
-  function setFoot(html) { $foot.innerHTML = html; }
+  const KEY_HINT = '<span class="ghint">Hover a photo: <b>Space</b> opens it big · <b>Q</b> / <b>E</b> place its camera / subject on the map</span>';
+  function setFoot(html) { $foot.innerHTML = html + KEY_HINT; }
 
   /** Add fetched pages, keep the order, ask for location-need estimates. */
   function addPages(list, { sortKey } = {}) {
@@ -532,6 +618,12 @@
       }
     });
 
+    $grid.addEventListener("mousemove", (e) => {
+      const tile = e.target.closest(".gtile");
+      hoverT = tile ? tile.getAttribute("data-t") : null;
+    });
+    $grid.addEventListener("mouseleave", () => { hoverT = null; });
+
     $grid.addEventListener("click", (e) => {
       const tile = e.target.closest(".gtile");
       if (!tile) return;
@@ -560,5 +652,10 @@
 
   function init() { wire(); }
 
-  LOS.gallery = { init, open, openFor, close, isOpen };
+  LOS.gallery = {
+    init, open, openFor, close, isOpen,
+    hoverRec, placeKey, locateKey, onPlacingDone, markCurrent,
+    refresh: () => { if (isOpen()) { const y = $grid.scrollTop; renderGrid(); $grid.scrollTop = y; } },
+    isParked: () => parked,
+  };
 })();

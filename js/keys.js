@@ -50,7 +50,13 @@
 
     // Overlays that take the keyboard for themselves.
     if (LOS.tickets.isOpen() || LOS.versionUI.isOpen()) return;
-    if (LOS.gallery.isOpen() && !LOS.viewer.isModalOpen()) return;
+    if (LOS.gallery.isOpen() && !LOS.viewer.isModalOpen()) {
+      // Hover a photo, then Q/E (C/O) place its locations; F shows it on the map.
+      if (k === "c" || k === "C" || k === "q" || k === "Q") LOS.gallery.placeKey("camera");
+      else if (k === "o" || k === "O" || k === "e") LOS.gallery.placeKey("object");
+      else if (k === "f" || k === "F") LOS.gallery.locateKey();
+      return;
+    }
 
     // ↑/↓ (and W/S) also work while a photo is open big — the big image
     // follows the selection through the list. With no list, W/S step back

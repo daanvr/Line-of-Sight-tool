@@ -10,10 +10,19 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.3.0";
+  const VERSION = "1.4.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.4.0", date: "2026-12-04", archived: true,
+      title: "Gallery: preview with Space, place with Q / E (wish)",
+      changes: [
+        "In the gallery, hover a photo and press Space to open it big, like hovering a dot on the map. Space again returns to the gallery.",
+        "That photo becomes the selection (yellow outline). Q / E (or C / O) place its camera / subject: the gallery steps aside, you click the map, and the gallery comes back with the badges updated. Esc cancels.",
+        "Q / E also work straight on the photo under the mouse; F closes the gallery and shows the photo on the map.",
+      ],
+    },
     {
       v: "1.3.0", date: "2026-12-04", archived: true,
       title: "Failed saves list; edit conflicts (HTTP 409) retried",

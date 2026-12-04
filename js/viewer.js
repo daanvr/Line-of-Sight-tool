@@ -409,6 +409,9 @@
       last photo that was open. openModal clears hover, so a hover can never
       go stale behind an open photo. */
   function bigViewTarget() {
+    // In the gallery the photo under the mouse wins (it's registered on the fly).
+    const g = !modalState.open && LOS.gallery.isOpen() && LOS.gallery.hoverRec();
+    if (g) return g;
     const url = LOS.mapView.getHoverUrl() || LOS.tray.getSelectedUrl();
     if (url) {
       const rec = LOS.store.get(url);

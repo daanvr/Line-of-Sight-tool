@@ -768,6 +768,9 @@ body.tray-open #preview, body.tray-open #editlist { right: 340px; }
 #gallery .gtile.sel { border-color: #46c878; background: rgba(70,200,120,.12); }
 #gallery .gtile.sel::after { content: "✓"; position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 50%; background: #46c878; color: #08220f; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; }
 #gallery .gtile.ref { border-color: var(--los); }
+#gallery .gtile.cur { border-color: #ffcf7a; box-shadow: 0 0 0 2px rgba(255,207,122,.35); }
+#gallery .gfoot .ghint { margin-left: auto; color: var(--muted); font-size: 11px; }
+#gallery .gfoot .ghint b { color: var(--text); font-weight: 600; }
 #gallery .gimg { position: relative; aspect-ratio: var(--r); background: #000; flex: none; }
 #gallery .gimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #gallery .gb { position: absolute; top: 6px; font-size: 11px; width: 24px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }

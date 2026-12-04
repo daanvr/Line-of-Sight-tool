@@ -137,6 +137,7 @@
     placing = null;
     map().getCanvas().style.cursor = "";
     LOS.status.set("Placement cancelled", false);
+    LOS.gallery?.onPlacingDone(false);
   }
 
   function finishPlacing(lngLat) {
@@ -151,6 +152,7 @@
     setPos(rec, p.kind, pos);
     recordEdit({ url: rec.url, title: rec.title, kind: p.kind, from, to: pos.slice() });
     LOS.status.set(`${from ? "Moved" : "Added"} ${p.kind === "camera" ? "camera" : "subject"} location — remember to save`, false);
+    LOS.gallery?.onPlacingDone(true);
   }
 
   /** Map click hook: swallow the click after a drag, or place the pending
@@ -179,6 +181,7 @@
     if (kind === "camera") rec.cam = pos ? pos.slice() : null;
     else rec.obj = pos ? pos.slice() : null;
     LOS.store.rebuildPhotoFeatures(rec);
+    LOS.gallery?.refresh(); // its 📷 / ◎ badges follow undo / redo
   }
 
   function recordEdit(e) {

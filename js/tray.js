@@ -81,6 +81,7 @@
     markSelectedTrayItem();
     LOS.history.push(url);
     LOS.locate.onSelect(url);
+    LOS.gallery?.markCurrent();
   }
 
   /** Select a photo (tray click, ↑/↓/W/S navigation, opening it big): the row
@@ -93,6 +94,7 @@
     if (!rec) return;
     LOS.history.push(url);
     LOS.locate.onSelect(url);
+    LOS.gallery?.markCurrent();
     LOS.images.prefetch(LOS.images.thumbUrl(rec.title, LOS.config.THUMB_W.modal)); // open-big is one key away
     if (opts.preview) LOS.viewer.showPreview({ url: rec.url, title: rec.title });
     if (opts.scroll) {

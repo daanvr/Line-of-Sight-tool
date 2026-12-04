@@ -7,6 +7,19 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.4.0 — 2026-12-04
+
+**Gallery: preview with Space, place with Q / E** (wish "previeuw from gallery")
+
+- In the gallery, hover a photo and press **Space** to open it big, the same as
+  hovering a dot on the map. Space again brings you back to the gallery.
+- That makes it the selected photo (yellow outline), so **Q / E** (or C / O)
+  place its camera / subject location: the gallery steps aside, you click the
+  map, and the gallery comes back with its 📷 / ◎ badges updated. Esc cancels
+  and also brings the gallery back.
+- Q / E work straight on the photo under the mouse too, without opening it.
+  **F** closes the gallery and shows the photo on the map.
+
 ## 1.3.0 — 2026-12-04
 
 **Failed saves list; edit conflicts (HTTP 409) retried**

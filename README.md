@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.6.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.7.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -23,11 +23,11 @@ colour scheme; the photo list, your selection and unsaved edits stay when you sw
 | Design | What it is | State |
 | --- | --- | --- |
 | **Classic** | A full-screen map with floating panels: the design the tool always had. The default. | released |
-| **Modern** | A workbench built around the most frequent actions of an experienced user. | coming in 1.7.0 |
+| **Modern** | A workbench built around the loop of an experienced user: a tool rail, the photo list as a queue, the map, and the selected photo in an inspector. Panels dock beside the map and never cover it. | released (1.7.0) |
 | **Codex** | Wikimedia's [Codex](https://doc.wikimedia.org/codex/latest/) design system: labelled, explicit, familiar to Wikimedians. | coming in 1.8.0 |
 
-Switch with the **Design** control (under the title in Classic, in Settings, and at the bottom
-of the keys overview) or with a link: `?ui=classic`, `?ui=modern`, `?ui=codex`. The choice is
+Switch with the **Design** control (under the title in Classic, in the menu at the bottom of
+Modern's rail, in Settings, and at the bottom of the keys overview) or with a link: `?ui=classic`, `?ui=modern`, `?ui=codex`. The choice is
 remembered in the browser. The reasoning behind each design is in
 [docs/redesign.md](docs/redesign.md).
 
@@ -44,6 +44,24 @@ In every design:
 - Four kinds of things are kept apart: **tools** (edit, select an area), **map** things
   (level, layers, basemap, filters, zoom), **photo** things (the list, the viewer, the
   gallery) and **settings**.
+
+### Modern
+
+- **Workbench**: a tool rail at the left, the photo list as a **queue** beside it, the map
+  in the middle, the selected photo in an **inspector** at the right. `L` hides or shows the
+  queue, `K` the inspector; the map takes the room.
+- **A click selects.** Clicking a photo on the map or in the queue shows it in the inspector
+  and leaves the map alone. `Space` or a double-click opens it big.
+- **The inspector** shows the photo, its camera and its subject as two large buttons (state
+  and key on them), distance and direction, previous / next, *Next to do*, related photos and
+  the Commons page.
+- **Tools are modes**: *Browse* (`V`) cannot move a point by accident; *Move points* (`M`)
+  lets you drag; *Select area* (`R`) fills the queue. `Q` and `E` place the camera and the
+  subject from any tool and return to the tool you were in.
+- **Command palette**: `⌘K` (or `/`) finds every command and shows its key.
+- Layers, basemap, filters and the map level sit together at the bottom right of the map;
+  undo, redo and Save in the top bar; lists, wishes, versions and settings in the menu at
+  the bottom of the rail.
 
 ## Features
 
@@ -163,6 +181,17 @@ In every design:
 | `N` / `⇧N` | Next / previous photo in the list that still needs a location. |
 | `G` | Gallery of photos related to the selected one. |
 | `?` | All keys, and how the active design works. |
+
+Only in **Modern**:
+
+| Key | Action |
+| --- | --- |
+| `V` | Browse tool: look around, nothing can move. |
+| `M` | Move points tool (edit mode): drag a camera or a subject. |
+| `R` | Select an area. |
+| `L` / `K` | Show or hide the queue / the inspector. |
+| `⌘K` or `/` | Command palette. |
+| `Esc` | As above, but the queue stays docked. |
 
 ## Editing setup
 
@@ -320,8 +349,10 @@ forked. Colours and shapes are tokens in `css/app.css` that a design overrides.
 | `js/game.js` | confirmation animations, list progress, the session chip |
 | `js/help.js` | the keys overview (`?`) and the first-time intro |
 | `js/ui.js` | the design contract: registry, live switching, commands, popovers, toasts, policies |
+| `js/inspector.js` | the selected photo as a docked panel (used by Modern and Codex) |
 | `js/ui/classic.js` + `css/ui-classic.css` | the Classic design |
-| `tools/test/` | headless test harness (software rendering only): `states.js` walks the app and takes screenshots, `features.js` asserts the features every design must have (saving is stubbed) |
+| `js/ui/modern.js` + `css/ui-modern.css` | the Modern design |
+| `tools/test/` | headless test harness (software rendering only): `states.js` walks the app and takes screenshots, `features.js` asserts the features every design must have (saving is stubbed), `regress.js` asserts that everything 1.5.0 did still works |
 
 ## Credits
 

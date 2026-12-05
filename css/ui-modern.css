@@ -84,13 +84,24 @@ html[data-ui="modern"] body { overflow: hidden; font-size: 12.5px; }
   background: var(--panel); border-bottom: 1px solid var(--panel-border);
 }
 #mo-top .mo-status { flex: 1; min-width: 0; }
+#mo-top .mo-search { flex: 0 1 230px; min-width: 110px; }
+/* A narrow map column (both docks open in a small window): the status
+   line goes first, then the search folds to its icon and opens on focus. */
+#mo-app.tight #mo-top .mo-status { visibility: hidden; }
+#mo-app.tight #game-chip { display: none; }
+#mo-app.tighter #mo-top { gap: 8px; }
+#mo-app.tighter #mo-top .mo-search { flex: 0 0 32px; min-width: 32px; height: 32px; position: relative; }
+#mo-app.tighter .mapboxgl-ctrl-geocoder { position: absolute; left: 0; top: 0; width: 32px; transition: width .12s ease; }
+#mo-app.tighter .mapboxgl-ctrl-geocoder:focus-within { width: 240px; max-width: 240px; z-index: 5; }
+#mo-app.tighter #editbar .count .remind { display: none; }
+#mo-app.tighter #editbar .count { min-width: 0; }
 #mo-top .mo-right { display: flex; align-items: center; gap: 8px; flex: none; position: static; }
 #mo-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 html[data-ui="modern"] #map { position: absolute; inset: 0; }
 
 /* ---------- Top bar: search, status, save cluster ---------- */
 html[data-ui="modern"] .mapboxgl-ctrl-geocoder {
-  width: 230px; min-width: 0; max-width: 230px; margin: 0; float: none;
+  width: 100%; min-width: 0; max-width: 230px; margin: 0; float: none;
   background: var(--ctl-bg); box-shadow: none; border: 1px solid var(--panel-border); border-radius: 6px;
   font: inherit; z-index: 2;
 }
@@ -249,7 +260,7 @@ html[data-ui="modern"] .insp-photo:hover .insp-zoom { opacity: 1; }
 html[data-ui="modern"] .insp-body { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 9px; }
 html[data-ui="modern"] .insp-title { font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 html[data-ui="modern"] .insp-by { font-size: 11px; color: var(--muted); margin-top: -6px; min-height: 14px; }
-html[data-ui="modern"] .insp-locs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html[data-ui="modern"] .insp-locs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 html[data-ui="modern"] .insp-loc {
   display: flex; align-items: center; gap: 8px; padding: 9px 9px; text-align: left; cursor: pointer;
   border-radius: 8px; border: 1px solid var(--panel-border); background: var(--ctl-bg); color: var(--text);

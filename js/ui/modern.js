@@ -89,6 +89,10 @@
     app.classList.toggle("i-off", s.insp === false);
     const left = app.querySelector("#mo-queue").getBoundingClientRect().right || 48;
     document.documentElement.style.setProperty("--mo-left", `${Math.round(s.queue === false ? 48 : left)}px`);
+    // The top bar adapts to the width the map column is left with.
+    const w = app.querySelector("#mo-main").getBoundingClientRect().width;
+    app.classList.toggle("tight", w < 640);
+    app.classList.toggle("tighter", w < 500);
     LOS.mapView.map?.resize();
     LOS.ui.sync();
   }

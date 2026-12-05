@@ -85,6 +85,10 @@
   function stripTags(html) {
     if (!html) return "";
     const doc = new DOMParser().parseFromString(html, "text/html");
+    // Commons templates repeat some text in a hidden span (for machines): leave it out.
+    doc.querySelectorAll("[style]").forEach((n) => {
+      if (/display\s*:\s*none/i.test(n.getAttribute("style"))) n.remove();
+    });
     return (doc.body.textContent || "").trim().replace(/\s+/g, " ");
   }
 

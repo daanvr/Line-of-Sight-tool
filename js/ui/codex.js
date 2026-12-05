@@ -266,7 +266,7 @@
     while (stack.children.length >= 3) stack.firstElementChild.remove();
     const k = kind === "ok" ? "success" : kind === "warn" ? "warning" : kind === "error" ? "error" : "notice";
     const el = document.createElement("div");
-    el.className = "cdx-toast toast";
+    el.className = "cdx-toast";
     el.setAttribute("role", "status");
     el.innerHTML = `<div class="cdx-message cdx-message--block cdx-message--${k} cdx-toast__message"><span class="cdx-message__icon"></span><div class="cdx-message__content"></div></div>`;
     el.querySelector(".cdx-message__content").textContent = text;
@@ -391,16 +391,24 @@
 
     // ---- Instructions and errors are messages under the toolbar ----------------------------------
     const hint = q("#cx-hint"), fail = q("#cx-fail");
+    let userMove = LOS.edit.isActive() && !LOS.edit.isPlacing();
     function showHint() {
       let html = "";
       const pk = LOS.edit.placingKind();
       if (pk) html = `<strong>${pk === "camera" ? "Camera" : "Subject"} location.</strong> Click the map where the ${pk === "camera" ? "photographer stood" : "subject of the photo is"}.`;
       else if (LOS.select.isActive()) html = "<strong>Select an area.</strong> Click the map to add corners; double-click to finish. Every photo inside is added to the list.";
-      else if (LOS.edit.isActive()) html = "<strong>Move points.</strong> Drag a camera or subject point to its right place. Nothing is published until you choose Publish.";
+      else if (LOS.edit.isActive() && userMove) html = "<strong>Move points.</strong> Drag a camera or subject point to its right place. Nothing is published until you choose Publish.";
       hint.innerHTML = html ? message("notice", html, button("Cancel", { weight: "quiet", attrs: 'data-cmd="tool.browse"', title: "Stop this tool (Esc)" })) : "";
       applyLayout();
     }
-    ["edit:mode", "placing", "select:mode"].forEach((ev) => ctx.bus(ev, showHint));
+    // Placing a location switches edit mode on too (so the new point can be
+    // dragged right away). Only the Move points tool the user chose gets the
+    // message: decide once the call that switched it on has finished.
+    ctx.bus("edit:mode", (on) => {
+      if (!on) { userMove = false; showHint(); return; }
+      Promise.resolve().then(() => { if (!LOS.edit.isPlacing()) userMove = true; showHint(); });
+    });
+    ["placing", "select:mode"].forEach((ev) => ctx.bus(ev, showHint));
     ctx.bus("save:done", (r) => {
       if (r.failed) {
         fail.innerHTML = message("error", `<strong>Publishing failed for ${U.plural(r.failed, "photo")}.</strong> Your changes are kept. The Edits tab has the reason for each.`,

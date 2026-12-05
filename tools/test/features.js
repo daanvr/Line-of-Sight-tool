@@ -362,6 +362,11 @@ T.run(async ({ browser, base, live }) => {
     await shot("14d-codex-hint");
     await ev(() => document.querySelector('#cx-hint [data-cmd="tool.browse"]').click()); await T.sleep(300);
     ok(await ev(() => !LOS.edit.isPlacing() && !document.querySelector("#cx-hint .cdx-message")), "Cancel stops the tool and the message goes");
+    // Move points, chosen by the user, explains itself; edit mode that a placement switched on does not.
+    await ev(() => document.querySelector('#cx-tools [data-cmd="edit.toggle"]').click()); await T.sleep(300);
+    ok(await ev(() => LOS.edit.isActive() && /Move points/.test((document.querySelector("#cx-hint .cdx-message") || {}).textContent || "") && document.querySelector('#cx-tools [data-cmd="edit.toggle"]').classList.contains("cdx-toggle-button--toggled-on")), "Move points from the toolbar: toggled on, with its instruction as a message");
+    await ev(() => document.querySelector('#cx-tools [data-cmd="edit.toggle"]').click()); await T.sleep(300);
+    ok(await ev(() => !LOS.edit.isActive() && !document.querySelector("#cx-hint .cdx-message")), "switching Move points off removes the message");
     // Toasts are Codex toasts, bottom centre.
     await ev(() => LOS.ui.toast("A short note", { kind: "ok" })); await T.sleep(300);
     const tb = await ev(() => { const t = document.querySelector("#cx-toasts .cdx-toast"); if (!t) return null; const r = t.getBoundingClientRect(); return { mid: Math.round(r.left + r.width / 2), w: innerWidth, bottom: Math.round(innerHeight - r.bottom), msg: !!t.querySelector(".cdx-message--success") }; });
@@ -372,6 +377,7 @@ T.run(async ({ browser, base, live }) => {
     const pc = await free(0.42, 0.44);
     await p.mouse.click(pc.x, pc.y); await T.sleep(600);
     ok(await ev(() => LOS.store.dirtyRecs().length === 1 && /Publish 1 change/.test(document.getElementById("cx-publish").textContent) && !document.getElementById("cx-publish").disabled && document.getElementById("cx-edits-n").textContent === "1"), "an unpublished change: Publish says so and the Edits tab counts it");
+    ok(await ev(() => !document.querySelector("#cx-hint .cdx-message")), "after a placement no instruction stays over the map");
     await ev(() => LOS.ui.run("save")); await T.sleep(400);
     const rv = await ev(() => { const d = document.getElementById("cx-review"); return { show: d.classList.contains("show"), items: d.querySelectorAll(".cx-ritem").length, text: (d.querySelector(".cx-ritem ul") || {}).textContent, dialog: !!d.querySelector('.cdx-dialog[role="dialog"]') }; });
     ok(rv.show && rv.items === 1 && /Subject location/.test(rv.text) && rv.dialog, "the review lists the photo and which location changed", rv);

@@ -6,7 +6,7 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.8.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.9.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
@@ -27,7 +27,7 @@ colour scheme; the photo list, your selection and unsaved edits stay when you sw
 | **Codex** | Built with Wikimedia's [Codex](https://doc.wikimedia.org/codex/latest/) design system (its real tokens, components and icons): a header, a sidebar with four tabs, a labelled toolbar. Explicit, and familiar to Wikimedians. | released (1.8.0) |
 
 Switch with the **Design** control (under the title in Classic, in the menu at the bottom of
-Modern's rail, in the header of Codex, in Settings, and at the bottom of the keys overview) or with a link: `?ui=classic`, `?ui=modern`, `?ui=codex`. The choice is
+Modern's rail, in the header of Codex, in Settings, at the bottom of the keys overview, and on a phone under **More**) or with a link: `?ui=classic`, `?ui=modern`, `?ui=codex`. The choice is
 remembered in the browser. The reasoning behind each design is in
 [docs/redesign.md](docs/redesign.md).
 

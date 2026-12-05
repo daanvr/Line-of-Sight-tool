@@ -10,10 +10,24 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.8.0";
+  const VERSION = "1.9.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.9.0", date: "2026-12-05", archived: true,
+      title: "Phones: all three designs, made for one thumb",
+      changes: [
+        "On a phone every design now has a phone layout: the selected photo on top, the map below, and five screens behind a tab bar at the bottom (Edit, Photo, List, Gallery, More).",
+        "Crosshair: a cross stays in the middle of the map; move the map under it and tap Camera here or Subject here.",
+        "Hold and swipe: press and hold on the map, then swipe left for the camera or right for the subject. The point lands where you held; letting go in the middle places nothing.",
+        "A zoom bar along the right edge (slide a thumb), and a joystick in the thumb zone: drag it to pan, up to a maximum speed; tap it to zoom in a step, the fourth tap returns to the zoom you started from.",
+        "Swipe the photo for the next or previous one; a tap on a photo on the map selects it. On the Photo screen, pinch to zoom.",
+        "Each touch control has a switch under More, remembered per design. Classic: crosshair and floating panels over a full-screen map. Modern: gestures first, fewest buttons. Codex: labelled buttons and the review before publishing.",
+        "A phone starts in the Focus map level. The desktop designs are unchanged.",
+        "Tested with touch emulation only, not yet on a real phone.",
+      ],
+    },
     {
       v: "1.8.0", date: "2026-12-05", archived: true,
       title: "Codex: the third design, built on Wikimedia's design system",

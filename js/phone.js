@@ -292,6 +292,7 @@
     const dirty = LOS.store.dirtyRecs().length;
     const save = app.querySelector("#ph-save");
     save.classList.toggle("has", dirty > 0);
+    save.disabled = dirty === 0; // nothing to save: not a button to press
     save.setAttribute("data-n", dirty ? String(dirty) : "");
     const p = LOS.tray.progress();
     const todo = p ? p.todo : 0;

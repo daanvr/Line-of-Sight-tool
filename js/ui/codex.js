@@ -262,6 +262,8 @@
   // ---- Toasts: Codex puts them at the bottom centre, one message each ---------------------------
   function toast(text, { kind = "info", ms = 3200 } = {}) {
     if (!toasts) return;
+    // This design says "publish"; the rewards toast of the core says "saved".
+    text = String(text).replace(/^Saved (.+?) · (\d+) saved from this browser$/, "Published $1 to Wikimedia Commons · $2 from this browser");
     const stack = toasts.firstElementChild;
     while (stack.children.length >= 3) stack.firstElementChild.remove();
     const k = kind === "ok" ? "success" : kind === "warn" ? "warning" : kind === "error" ? "error" : "notice";
@@ -368,7 +370,8 @@
     });
     mountCommon(ctx);
     ctx.bus("save:done", (r) => {
-      if (r.saved && !r.failed && !r.auto) toast(`Published ${U.plural(r.saved, "photo")} to Wikimedia Commons`, { kind: "ok" });
+      // With the rewards on, their toast already says it (and counts).
+      if (r.saved && !r.failed && !r.auto && !LOS.prefs.get("game")) toast(`Published ${U.plural(r.saved, "photo")} to Wikimedia Commons`, { kind: "ok" });
     });
   }
 
@@ -517,7 +520,7 @@
         LOS.savelog?.show();
       } else {
         fail.innerHTML = "";
-        if (r.saved && !r.auto) toast(`Published ${U.plural(r.saved, "photo")} to Wikimedia Commons`, { kind: "ok" });
+        if (r.saved && !r.auto && !LOS.prefs.get("game")) toast(`Published ${U.plural(r.saved, "photo")} to Wikimedia Commons`, { kind: "ok" });
       }
       applyLayout();
     });

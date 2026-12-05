@@ -478,7 +478,7 @@ html[data-ui="codex"][data-form="phone"] .ph-st.miss { background: var(--backgro
 html[data-ui="codex"][data-form="phone"] .ph-st.edited { background: var(--background-color-progressive-subtle, #f1f4fd); border-color: var(--border-color-progressive, #36c); }
 html[data-ui="codex"][data-form="phone"] .ph-st .cdx-icon { color: inherit; }
 html[data-ui="codex"][data-form="phone"] #ph-act { flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--background-color-base, #fff); border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
-html[data-ui="codex"][data-form="phone"] #ph-act .ph-place { flex: 1 1 40%; }
+html[data-ui="codex"][data-form="phone"] #ph-act .ph-place { flex: 1 1 40%; flex-direction: row; gap: 6px; padding: 0 8px; }
 html[data-ui="codex"][data-form="phone"] #ph-act .ph-undo { order: 3; flex: 1 1 30%; }
 html[data-ui="codex"][data-form="phone"] #ph-act .ph-save { order: 4; flex: 2 1 55%; }
 html[data-ui="codex"][data-form="phone"] #ph-act .ph-place.cam, html[data-ui="codex"][data-form="phone"] #ph-act .ph-place.obj { border-color: var(--border-color-interactive, #72777d); }
@@ -500,7 +500,7 @@ html[data-ui="codex"][data-form="phone"] .ph-sw:checked::after { background: #ff
 html[data-ui="codex"][data-form="phone"] #ph-level, html[data-ui="codex"][data-form="phone"] #ph-fly, html[data-ui="codex"][data-form="phone"] #ph-zoom,
 html[data-ui="codex"][data-form="phone"] #ph-joy { background: var(--background-color-base, #fff); border-color: var(--border-color-base, #a2a9b1); }
 html[data-ui="codex"][data-form="phone"] #ph-zoom { border-radius: 2px; }
-html[data-ui="codex"][data-form="phone"] #ph-banner { border-left-color: var(--color-progressive, #36c); }
+html[data-ui="codex"][data-form="phone"] #ph-banner { border-left-color: var(--color-progressive, #36c); background: var(--background-color-base, #fff); border-top-color: var(--border-color-subtle, #c8ccd1); font-size: var(--font-size-small, .875rem); }
 html[data-ui="codex"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 12px 24px; }
 html[data-ui="codex"][data-form="phone"] #tray .thead { padding: 8px 12px 4px; }
 /* Toasts sit over the bottom of the map, above the two button rows. */

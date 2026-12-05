@@ -140,6 +140,9 @@ html[data-ui="classic"][data-form="phone"] #ph-act {
   background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-l); box-shadow: var(--shadow);
   backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
 }
+html[data-ui="classic"][data-form="phone"] #ph-banner {
+  left: 8px; right: 8px; bottom: 8px; border: 1px solid var(--panel-border); border-left: 4px solid var(--edit); border-radius: var(--r-l); box-shadow: var(--shadow);
+}
 html[data-ui="classic"][data-form="phone"] #ph-tabs { background: var(--panel); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
 html[data-ui="classic"][data-form="phone"] .ph-screen { background: #10191b; }
 html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.cam { background: rgba(255, 255, 255, .14); }
@@ -152,4 +155,5 @@ html[data-ui="classic"][data-form="phone"] #gallery .gbox { background: #10191b;
   html[data-ui="classic"][data-form="phone"] #ph-strip { position: relative; inset: auto; height: auto; margin: 8px 8px 0; }
   html[data-ui="classic"][data-form="phone"] #ph-act { position: relative; inset: auto; margin: 8px; }
   html[data-ui="classic"][data-form="phone"] #ph-edit { background: #10191b; }
+  html[data-ui="classic"][data-form="phone"] #ph-banner { left: auto; right: auto; bottom: auto; margin: 8px; }
 }

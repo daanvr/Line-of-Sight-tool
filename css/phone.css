@@ -85,12 +85,15 @@ html[data-form="phone"] body { overflow: hidden; overscroll-behavior: none; }
 #ph-navslot .mapboxgl-ctrl button { width: 44px; height: 44px; }
 #ph-app.w-zoombar #ph-navslot .mapboxgl-ctrl-zoom-in, #ph-app.w-zoombar #ph-navslot .mapboxgl-ctrl-zoom-out { display: none; }
 
+/* A running tool (placing, selecting an area): its instruction and its buttons
+   lie over the action row, in the thumb zone; the map above stays free. */
 #ph-banner {
-  display: none; position: absolute; z-index: 5; left: 8px; right: 60px; top: calc(var(--ph-band-top) + 60px);
-  flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.4;
-  background: var(--surface-solid); color: var(--text); border: 1px solid var(--panel-border); border-left: 4px solid var(--edit); border-radius: var(--r-m); box-shadow: var(--shadow);
+  display: none; position: absolute; z-index: 7; left: 0; right: 0; bottom: 0;
+  flex-direction: column; justify-content: center; gap: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.4;
+  background: var(--surface-solid); color: var(--text); border-top: 1px solid var(--panel-border); border-left: 4px solid var(--edit);
 }
 #ph-app.ph-tool #ph-banner { display: flex; }
+#ph-app.ph-tool #ph-act { visibility: hidden; }
 /* The banner says what the status line would say. */
 #ph-app.ph-tool #ph-status { display: none; }
 #ph-banner .ph-bb { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -165,7 +168,7 @@ html[data-form="phone"][data-ui] #status-text { display: -webkit-box; -webkit-li
 .ph-b.go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 /* The two place buttons: the symbol above the words, so "Camera here" fits a narrow phone. */
 #ph-act .ph-place { flex: 1 1 0; min-width: 0; padding: 4px 4px; flex-direction: column; gap: 1px; font-size: 12.5px; line-height: 1.15; min-height: 50px; }
-#ph-act .ph-place .ph-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ph-act .ph-place .ph-l { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ph-act .ph-place.cam { border-color: rgba(255, 255, 255, .6); }
 #ph-act .ph-place.obj { border-color: var(--obj); }
 #ph-app:not(.w-cross) #ph-act .ph-place { display: none; }
@@ -375,6 +378,11 @@ html[data-form="phone"][data-ui] #modal .meta .links a { min-height: 40px; displ
   #ph-edit { display: grid; grid-template-columns: minmax(180px, 36%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   #ph-strip { grid-column: 1; grid-row: 1; height: auto; }
   #ph-act { grid-column: 1; grid-row: 2; flex-wrap: wrap; }
+  /* The column is narrow: the two place buttons get a row of their own. */
+  #ph-act .ph-place { flex: 1 1 40%; min-height: 44px; flex-direction: row; gap: 6px; }
+  #ph-act .ph-undo { order: 3; }
+  #ph-act .ph-save { order: 4; flex: 1 1 50%; }
+  #ph-banner { position: relative; left: auto; right: auto; bottom: auto; grid-column: 2; grid-row: 1 / span 2; align-self: end; }
   #ph-map { grid-column: 2; grid-row: 1 / span 2; }
   #ph-app.ph-sheet #ph-s-list { top: 0; left: 36%; border-radius: 0; }
   .ph-tab { flex-direction: row; gap: 6px; }

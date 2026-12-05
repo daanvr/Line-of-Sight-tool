@@ -76,9 +76,9 @@ T.run(async ({ browser, base, live }) => {
   const free = (fx, fy) => ev((fx, fy) => {
     const m = document.getElementById("map").getBoundingClientRect();
     const cs = getComputedStyle(document.getElementById("ph-app"));
-    const top = m.top + parseFloat(cs.getPropertyValue("--ph-band-top")) + 70, bot = m.bottom - parseFloat(cs.getPropertyValue("--ph-band-bottom")) - 130;
-    for (let i = 0; i < 60; i++) {
-      const x = m.left + m.width * (fx + ((i % 6) - 2) * 0.04), y = top + (bot - top) * (fy + Math.floor(i / 6) * 0.05);
+    const top = m.top + parseFloat(cs.getPropertyValue("--ph-band-top")) + 64, bot = m.bottom - parseFloat(cs.getPropertyValue("--ph-band-bottom")) - 40;
+    for (let i = 0; i < 90; i++) {
+      const x = m.left + m.width * (fx + ((i % 6) - 2) * 0.04), y = top + (bot - top) * (((fy + Math.floor(i / 6) * 0.07) % 1 + 1) % 1);
       const el = document.elementFromPoint(x, y);
       if (el && el.classList.contains("mapboxgl-canvas")) return { x, y };
     }
@@ -342,6 +342,11 @@ T.run(async ({ browser, base, live }) => {
   // A location button there starts placing: back on the map, with a banner.
   await tapEl("#inspector [data-cmd='place.camera']", 700);
   const bn = await ev(() => ({ screen: LOS.phone.screen(), placing: LOS.edit.placingKind(), banner: document.getElementById("ph-banner").textContent, here: !!document.querySelector('#ph-banner [data-cmd="ph.here"]'), cross: getComputedStyle(document.getElementById("ph-cross")).display }));
+  const bfree = await ev(() => {
+    const b = document.getElementById("ph-banner").getBoundingClientRect(), t = document.getElementById("ph-tabs").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(), c = LOS.phone.crossPoint();
+    return { thumb: b.top > innerHeight * 0.45 && b.bottom <= t.top + 1, cross: m.top + c[1] + 34 < b.top };
+  });
+  ok(bfree.thumb && bfree.cross, "the instruction sits in the thumb zone, above the tab bar, and leaves the cross free", bfree);
   ok(bn.screen === "edit" && bn.placing === "camera" && /Camera location/.test(bn.banner) && bn.here && bn.cross !== "none", "placing from the Photo screen: back on the map with an instruction, Place here and Cancel", bn);
   await shot("08-banner");
   await tapEl('#ph-banner [data-cmd="ph.here"]', 700);

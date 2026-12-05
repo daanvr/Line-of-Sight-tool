@@ -86,7 +86,7 @@
         "</div>" +
         '<div id="ph-map">' +
           '<div id="ph-cross" aria-hidden="true"><i></i></div>' +
-          '<div id="ph-banner"></div><div id="ph-status"></div>' +
+          '<div id="ph-status"></div>' +
           `<button type="button" id="ph-level" data-cmd="ph.level" title="How much the map shows: Focus, Quiet, Explore"></button>` +
           `<button type="button" id="ph-fly" data-cmd="locate.fly" title="Show the selected photo on the map">${I("locate")}</button>` +
           '<div id="ph-navslot"></div>' +
@@ -101,6 +101,8 @@
           B(P[1], { cmd: "ph.place", arg: "object", icon: "subject", cls: "ph-place obj", title: "Place the subject of this photo under the cross" }) +
           B(opts.saveLabel || "Save", { cmd: "save", icon: "save", cls: "ph-save", title: "Save your changes to Wikimedia Commons", attrs: 'id="ph-save"' }) +
         "</div>" +
+        // A running tool: its instruction and buttons take the place of the action row, in the thumb zone.
+        '<div id="ph-banner"></div>' +
       "</div>" +
       '<section id="ph-s-photo" class="ph-screen" aria-label="Photo"></section>' +
       '<section id="ph-s-list" class="ph-screen" aria-label="List"><div class="ph-grip" data-cmd="ph.screen" data-arg="edit"></div></section>' +
@@ -213,10 +215,10 @@
       const over = Math.min(r.right, m.right) - Math.max(r.left, m.left);
       return r.height && r.bottom > m.top && r.top < m.bottom && over > m.width * 0.5 ? r : null;
     };
-    const s = under(app.querySelector("#ph-strip")), a = under(app.querySelector("#ph-act"));
+    const s = under(app.querySelector("#ph-strip")), a = under(app.querySelector("#ph-act")), b = under(app.querySelector("#ph-banner"));
     band = {
       top: s ? Math.max(0, Math.round(s.bottom - m.top)) : 0,
-      bottom: a ? Math.max(0, Math.round(m.bottom - a.top)) : 0,
+      bottom: Math.max(0, a ? Math.round(m.bottom - a.top) : 0, b ? Math.round(m.bottom - b.top) : 0),
     };
     app.style.setProperty("--ph-band-top", `${band.top}px`);
     app.style.setProperty("--ph-band-bottom", `${band.bottom}px`);
@@ -275,6 +277,7 @@
     el.innerHTML = html;
     app.classList.toggle("ph-tool", !!html);
     app.classList.toggle("ph-placing", !!pk);
+    layout();
     if (html && screen !== "edit") show("edit");
     LOS.ui.sync();
   }

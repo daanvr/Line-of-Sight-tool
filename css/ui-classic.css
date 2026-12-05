@@ -117,3 +117,11 @@ html[data-ui="classic"] #coach { left: 284px; bottom: 28px; }
   html[data-ui="classic"] #tray { top: 104px; }
   html[data-ui="classic"] body.tray-open #cl-top { right: 12px; }
 }
+
+/* The button groups are boxes; the gaps in them belong to the map. */
+html[data-ui="classic"] #cl-mapctl, html[data-ui="classic"] #cl-tools { pointer-events: none; }
+html[data-ui="classic"] #cl-mapctl > *, html[data-ui="classic"] #cl-tools > * { pointer-events: auto; }
+html[data-ui="classic"] #cl-mapctl .cl-nav { pointer-events: none; }
+html[data-ui="classic"] #cl-mapctl .cl-nav > * { pointer-events: auto; }
+html[data-ui="classic"] #cl-tools .cl-row { pointer-events: none; }
+html[data-ui="classic"] #cl-tools .cl-row > * { pointer-events: auto; }

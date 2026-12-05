@@ -123,7 +123,11 @@ T.run(async ({ browser, base }) => {
   await T.sleep(400);
   ok(await ev(() => LOS.select.isActive()), "the select tool starts");
   const pts = [[0.34, 0.3], [0.62, 0.3], [0.62, 0.62], [0.34, 0.62]].map(([fx, fy]) => ({ x: mapBox.x + mapBox.w * fx, y: mapBox.y + mapBox.h * fy }));
-  for (const q of pts.slice(0, 3)) { await p.mouse.click(q.x, q.y); await T.sleep(450); }
+  for (const q of pts.slice(0, 3)) {
+    const under = await ev((q) => { const e = document.elementFromPoint(q.x, q.y); return e ? (e.id || e.className || e.tagName) : null; }, q);
+    await p.mouse.click(q.x, q.y); await T.sleep(600);
+    console.log(`  note click at ${Math.round(q.x)},${Math.round(q.y)} on "${under}" → ${await ev(() => LOS.select.pointCount())} points, list open: ${await ev(() => LOS.tray.isOpen())}`);
+  }
   await shot("03-selecting");
   await p.mouse.click(pts[3].x, pts[3].y, { clickCount: 2, delay: 40 }); await T.sleep(1500);
   const selN = await ev(() => ({ open: LOS.tray.isOpen(), n: LOS.tray.visibleUrls().length, active: LOS.select.isActive() }));

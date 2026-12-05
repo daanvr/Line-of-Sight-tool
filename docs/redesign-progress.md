@@ -7,8 +7,8 @@ What is done, what is next, and the decisions taken. A later session can continu
 | Phase | What | State | Release |
 | --- | --- | --- | --- |
 | 0 | Design document | done | (no release) |
-| 1 | Shared core, clutter levels, hover switch, gamification, Classic fixes | next | 1.6.0 |
-| 2 | Modern | to do | 1.7.0 |
+| 1 | Shared core, clutter levels, hover switch, gamification, Classic fixes | done | 1.6.0 |
+| 2 | Modern | next | 1.7.0 |
 | 3 | Codex | to do | 1.8.0 |
 | 4 | Phones, all three | to do | 1.9.0 |
 
@@ -16,10 +16,15 @@ What is done, what is next, and the decisions taken. A later session can continu
 
 - **Never run WebGL on the GPU of this Mac mini.** Use only `tools/test/` (headless Chrome with SwiftShader). `node tools/test/gate.js` proves the renderer first; every script runs the same gate and aborts if the renderer is not SwiftShader.
 - `cd tools/test && npm install` once (puppeteer-core 19, the newest that runs on the Node 15 installed here; `node_modules` is git-ignored).
-- `node tools/test/states.js <outdir> "<path?query>" [WxH] [mobile]` walks the app through its main states and writes screenshots to `tools/test/out/<outdir>/` (git-ignored). `LOS_LIVE=1` runs it against the live site.
-- The harness starts `serve.py` on port 8731 itself and stops it, blocks every non-GET request to Wikimedia hosts, and has a hard time limit.
-- Commit and push before each test run.
-- Baseline of 1.5.0: `node tools/test/states.js baseline-1.5.0 versions/1.5.0/`.
+- The harness starts `serve.py` on port 8731 itself and stops it, blocks every non-GET request to Wikimedia hosts, and has a hard time limit. `LOS_LIVE=1` runs a script against the live site. Screenshots go to `tools/test/out/<outdir>/` (git-ignored).
+- The scripts, each `node tools/test/<script> <outdir> ...`:
+  - `states.js <outdir> "<path?query>" [WxH] [mobile]`: walks the app through its 13 main states, one screenshot each. Works on any version (baseline: `states.js baseline-1.5.0 versions/1.5.0/`).
+  - `features.js <outdir> <design> [WxH]`: asserts what every design must have: mount, intro, map levels (keys and on-screen), hover switch, what a click on a photo does, N / G / ? / Space, placing with Q / E and the two confirmations, progress, undo / redo, a **stubbed** save, every popover inside the window, no map button covered, live design switch, remembered after a reload.
+  - `regress.js <outdir> <design> [WxH]`: asserts 1.5.0 behaviour: boots on 1.5.0's stored state, dragging a point, ⌘Z / ⇧⌘Z, double-click to add a subject, selecting an area end to end, every key of the 1.5.0 README including the Esc order and H-hold, no shortcut while typing in a text field, both right-click menus, placing from the gallery, a **stubbed failing** save and the failed-saves list, a basemap switch under focus and quiet, and that the archived 1.5.0 still boots afterwards.
+  - `peek.js <outdir> "<query>" <WxH> [mobile|desktop] [js step ...]`: open once, run small steps, screenshot after each.
+  - `fileurl.js`: boots `index.html` from `file://`.
+- Screenshots taken right after a change can show a panel without its content (software rendering paints late). It is an artifact of the capture: a second screenshot of the same state is complete. `lib.shot` waits for an idle map to reduce it.
+- **Commit before each test run and push to the branch `redesign-wip`** (`git push origin main:refs/heads/redesign-wip`), not to `main`: `main` is the live site, so it only gets finished releases. Delete the branch when the project is done.
 
 ## Decisions
 
@@ -27,7 +32,12 @@ See section 9 of the design document. Added while working:
 
 - Phase 4 (phones) is done by this session as its own phase, not by a separate session: this session was itself started by another session, and the app refuses to start further sessions from it without the user, who is away.
 - puppeteer-core is pinned to 19.11.1 because Node here is 15.2.
+- Work in progress is pushed to the branch `redesign-wip`, never to `main`: the brief asks to commit and push before each test run, but `main` is served to real users, and a half-built core would break Classic for them.
+- Classic at narrow windows (under 1180 px): the status and the edit bar get their own row under the title; the map-button column steps down under the edit bar (and under an open edit list when it fits) instead of being covered. Computed in `js/ui/classic.js`, because the edit bar changes width with its notes.
+- Classic keeps Esc closing an empty-selection list (1.5.0 behaviour); that is a design policy (`escList`), so Modern and Codex can keep the list docked.
+- The "edits" and "auto" (autosave) switches moved from the edit bar into the edit list's options row in Classic: rarely changed, and the bar must stay short.
 
 ## Log
 
 - 2026-12-05: brief committed; test harness written and gated (renderer: SwiftShader); 1.5.0 baseline screenshots taken; Codex 2.8.0 packages inspected (tokens as CSS custom properties, component CSS with CSS-only classes, icons as SVG path strings; licences GPL-2.0+ and MIT); design document written.
+- 2026-12-05: phase 1 built and released as 1.6.0. Tested with `states.js`, `features.js` (47 checks) and `regress.js` (46 checks) on Classic at 1440×900 and 1100×720, peeks at 1000×700, 820×1100 and 390×800, boot from `file://`. Saving only with stubs. Phone layout of Classic is not designed yet (phase 4): at 390 px it is usable but crowded, no worse than 1.5.0.

@@ -7,6 +7,40 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.6.0 — 2026-12-05
+
+**Three designs, first step: the shared core, map levels, and Classic tidied**
+(see [docs/redesign.md](docs/redesign.md))
+
+- **Three designs to switch between**: Classic (the default, the design the tool
+  always had), Modern and Codex. The switch sits under the title, in Settings and
+  in the keys overview; `?ui=classic|modern|codex` in a link picks one, and the
+  choice is remembered. This release ships the shared core and Classic; Modern
+  (1.7.0) and Codex (1.8.0) follow and show as "coming" until then.
+- **Map levels** (top right, or keys `1` `2` `3`): **Focus** draws only the photo
+  you work on plus unsaved edits, **Quiet** draws the other photos small and
+  faint, **Explore** draws everything. In Quiet, `I` (or the switch under the
+  level buttons) decides whether the other photos react to the mouse.
+- **Preview on hover** can be switched off: key `P`, or Settings.
+- **Classic, tidied**: basemap, layers and filters are now with the map buttons,
+  top right, and that column steps aside for the photo list, so a map button is
+  never covered by a panel. The edit list no longer opens by itself in the
+  middle of the screen: it drops down from the edit bar when you ask for it, and
+  a click elsewhere closes it. The "edits" and "auto" switches moved into that
+  drop-down. Colours, sizes and opacity are folded away under *Appearance*.
+  Tools (edit, select an area, photo list) are bottom left; settings have their
+  own menu.
+- **Small rewards**: placing a camera and placing a subject confirm with two
+  different animations, the line of sight draws itself when a photo becomes
+  complete, the photo list shows how many photos are complete, and a chip counts
+  the points and photos of this session. One switch in Settings turns it all off.
+- **New keys**: `N` / `⇧N` next / previous photo that still needs a location,
+  `G` gallery of related photos, `?` all keys. Every key of 1.5.0 still works.
+- **First visit**: a short intro card (four steps, never in the way, gone for
+  good after "Got it" or "Skip").
+- Under the hood: an event bus, one settings store, and a contract between the
+  shared core and a design (`js/ui.js`); a headless test harness in `tools/test/`.
+
 ## 1.5.0 — 2026-12-04
 
 **Save photo lists to your user space** (wish "save photo selections to my user

@@ -10,10 +10,22 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.5.0";
+  const VERSION = "1.6.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.6.0", date: "2026-12-05", archived: true,
+      title: "Three designs (first: Classic, tidied); map levels; hover switch",
+      changes: [
+        "The tool is getting three designs you can switch between: Classic (this one, the default), Modern and Codex. The switch is under the title, in Settings and in the keys overview; ?ui=classic|modern|codex in a link picks one. Modern and Codex follow in the next releases.",
+        "Map levels, top right or keys 1 / 2 / 3: Focus shows only the photo you work on (and unsaved edits), Quiet draws the other photos small and faint, Explore shows everything. In Quiet, I decides whether the other photos react to the mouse.",
+        "The preview on hover can be switched off (key P, or Settings).",
+        "Classic, tidied: layers, basemap and filters are now with the map buttons (top right) and that column steps aside for the photo list, so it is never covered. The edit list no longer opens by itself in the middle: it drops down from the edit bar when you ask for it. Colours, sizes and opacity are folded away under Appearance.",
+        "Small rewards: a camera and a subject confirm with their own animation, the line of sight draws itself when a photo is complete, the photo list shows its progress, and a chip counts this session. Switch it all off in Settings.",
+        "N / ⇧N jump to the next / previous photo that still needs a location; G opens the gallery; ? shows all keys. A short intro explains the design on the first visit.",
+      ],
+    },
     {
       v: "1.5.0", date: "2026-12-04", archived: true,
       title: "Save photo lists to your user space (wish)",

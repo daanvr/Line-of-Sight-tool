@@ -21,11 +21,17 @@ html[data-ui="classic"] #cl-title {
 #cl-title .cl-t2 { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
 
 /* ---------- Top centre: status · version notice · edit dock ---------- */
+/* Centred in the free space between the title and the place search (or the
+   photo list when that is open). */
 html[data-ui="classic"] #cl-top {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7;
+  position: absolute; top: 12px; left: 352px; right: 262px; z-index: 7;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
-  max-width: calc(100vw - 24px); pointer-events: none;
+  pointer-events: none;
 }
+html[data-ui="classic"] body.tray-open #cl-top { right: 340px; }
+html[data-ui="classic"] #editbar { max-width: 100%; flex-wrap: wrap; justify-content: center; row-gap: 5px; border-radius: 20px; }
+html[data-ui="classic"] #status { max-width: 100%; white-space: normal; text-align: center; border-radius: 18px; }
+html[data-ui="classic"] #preview img { max-height: min(48vh, 440px); object-fit: contain; }
 #cl-top > * { pointer-events: auto; }
 #cl-top .cl-statusrow { position: relative; display: flex; align-items: center; gap: 8px; pointer-events: none; }
 #cl-top .cl-statusrow > * { pointer-events: auto; }
@@ -76,12 +82,6 @@ html[data-clutter="quiet"] #cl-mapctl .cl-qi { display: block; }
 #cl-mapctl #cl-filters-btn.on .cl-dot { display: inline-block; }
 /* Their popovers open to the left of the column. */
 #cl-mapctl .pop { top: 0; right: calc(100% + 8px); max-height: calc(100vh - 110px); }
-/* While editing with the list open, a narrow window would put the column
-   under the edit bar: step down. */
-@media (max-width: 1500px) {
-  html[data-ui="classic"] body.tray-open:has(#editbar.show) #cl-mapctl { top: 104px; }
-}
-
 /* ---------- Bottom left: tools ---------- */
 html[data-ui="classic"] #cl-tools {
   position: absolute; left: 12px; bottom: 28px; z-index: 6;
@@ -101,7 +101,8 @@ html[data-ui="classic"] #coach { left: 284px; bottom: 28px; }
 @media (max-width: 760px) {
   html[data-ui="classic"] #coach { left: 12px; bottom: 210px; }
   #cl-title .cl-t2 > span { display: none; }
-  html[data-ui="classic"] #cl-top { top: 86px; }
+  html[data-ui="classic"] #cl-top { top: 86px; left: 12px; right: 12px; }
+  html[data-ui="classic"] body.tray-open #cl-top { right: 12px; }
   html[data-ui="classic"] #cl-mapctl { top: 104px; }
   html[data-ui="classic"] #tray { top: 104px; }
 }

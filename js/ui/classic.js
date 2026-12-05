@@ -116,6 +116,28 @@
     const selLbl = tools.querySelector("#cl-select .cl-lbl");
     ctx.bus("select:mode", (m) => { selLbl.textContent = m.on ? "Selecting… (Esc to cancel)" : SELECT_LABEL; });
 
+    // The edit bar grows and shrinks (notes, retry, sign-in). When it reaches
+    // the map buttons' column, the column steps down under it: the buttons
+    // are never covered, whatever the window width.
+    const bar = $("editbar");
+    function layout() {
+      let topPx = "";
+      if (bar.classList.contains("show")) {
+        const b = bar.getBoundingClientRect(), c = mapctl.getBoundingClientRect();
+        if (b.right > c.left - 10 && b.left < c.right + 10) topPx = `${Math.round(b.bottom + 8)}px`;
+      }
+      if (mapctl.style.top !== topPx) mapctl.style.top = topPx;
+    }
+    const later = () => requestAnimationFrame(() => { layout(); setTimeout(layout, 220); });
+    ["edit:changed", "edit:mode", "tray:changed", "save:done", "ui:sync"].forEach((ev) => ctx.bus(ev, later));
+    ctx.on(window, "resize", later);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(later);
+      ro.observe(bar);
+      ctx.cleanup(() => ro.disconnect());
+    }
+    later();
+
     // The edit list is a drop-down: a click anywhere else closes it.
     ctx.on(document, "mousedown", (e) => {
       if (!LOS.edit.isListShown()) return;

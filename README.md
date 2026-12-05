@@ -6,14 +6,44 @@ the way the photo faces, and its **width reflects how far the subject is**. Hove
 photo for an instant thumbnail; click to open it full-size with author, license, and an
 "edit location" link to the Wikimedia Locator Tool.
 
-**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.5.0** ·
+**▶ Live: https://daanvr.github.io/Line-of-Sight-tool/** · current version **1.6.0** ·
 [changelog](CHANGELOG.md) · older versions under
 [`/versions/`](https://daanvr.github.io/Line-of-Sight-tool/versions/0.5.0/)
 
 It's a static page (no build step) using
 [Mapbox GL JS](https://www.mapbox.com/mapbox-gljs) and the public Wikimedia Commons API:
-`index.html` plus `css/app.css` and small plain-JS modules under `js/`, loaded as
+`index.html` plus the stylesheets under `css/` and small plain-JS modules under `js/`, loaded as
 classic scripts so opening the file directly (no server) still works.
+
+## Three designs
+
+The same tool comes in three designs. A design is a layout and a way of working, not a
+colour scheme; the photo list, your selection and unsaved edits stay when you switch.
+
+| Design | What it is | State |
+| --- | --- | --- |
+| **Classic** | A full-screen map with floating panels: the design the tool always had. The default. | released |
+| **Modern** | A workbench built around the most frequent actions of an experienced user. | coming in 1.7.0 |
+| **Codex** | Wikimedia's [Codex](https://doc.wikimedia.org/codex/latest/) design system: labelled, explicit, familiar to Wikimedians. | coming in 1.8.0 |
+
+Switch with the **Design** control (under the title in Classic, in Settings, and at the bottom
+of the keys overview) or with a link: `?ui=classic`, `?ui=modern`, `?ui=codex`. The choice is
+remembered in the browser. The reasoning behind each design is in
+[docs/redesign.md](docs/redesign.md).
+
+In every design:
+
+- **Map levels**: **Focus** (`1`) draws only the photo you work on plus unsaved edits,
+  **Quiet** (`2`) draws the other photos small and faint, **Explore** (`3`) draws everything.
+  In Quiet, `I` decides whether the other photos still react to the mouse.
+- **Preview on hover** can be switched off (`P`).
+- **Small rewards**: a camera and a subject confirm with their own animation, the line of
+  sight draws itself when a photo is complete, the list shows its progress and a chip counts
+  the session. One switch turns all of it off.
+- **Help**: `?` lists every key; a short intro explains a design the first time you use it.
+- Four kinds of things are kept apart: **tools** (edit, select an area), **map** things
+  (level, layers, basemap, filters, zoom), **photo** things (the list, the viewer, the
+  gallery) and **settings**.
 
 ## Features
 
@@ -127,6 +157,12 @@ classic scripts so opening the file directly (no server) still works.
 | `A` / `D` | Undo / redo (also `⌘Z` / `⇧⌘Z`). |
 | `⇧E` | Toggle edit mode manually. |
 | `Esc` | Cancel placing / selection / menus / viewer / deselect photo / list, in that order. After deselecting, `↑`/`↓` resume where the selection was. |
+| `1` / `2` / `3` | Map level: focus / quiet / explore. |
+| `I` | In the quiet level: the other photos react to the mouse, or not. |
+| `P` | Preview on hover on / off. |
+| `N` / `⇧N` | Next / previous photo in the list that still needs a location. |
+| `G` | Gallery of photos related to the selected one. |
+| `?` | All keys, and how the active design works. |
 
 ## Editing setup
 
@@ -240,9 +276,20 @@ Each file under `js/` owns one concern and exposes it on the `LOS` namespace; `j
 runs the boot sequence (restore persisted state → create the map → wire the modules →
 preload any `?files=` photos).
 
+**One core, three design layers.** The shared components (the photo list, the viewer, the
+gallery, the edit bar, the dialogs) exist once in `index.html` under stable ids and are owned by
+the core modules below. A design (`js/ui/<name>.js` + `css/ui-<name>.css`) builds its own
+chrome and *moves* those components into its layout; `js/ui.js` is the contract between the
+two: commands (`data-cmd`), settings switches (`data-pref`), popovers (`data-pop`), the map
+insets and the few dynamics a design may change (what a click on a photo does, what Save
+does). Switching design unmounts one layer and mounts the other; nothing in the core is
+forked. Colours and shapes are tokens in `css/app.css` that a design overrides.
+
 | File | Owns |
 | --- | --- |
 | `js/util.js` | pure helpers: geometry, formatting, HTML escaping/sanitising, debounce |
+| `js/bus.js` | a tiny event bus (`LOS.bus`): the core announces, designs listen |
+| `js/prefs.js` | settings added with the designs (`LOS.prefs`): design, map level, hover preview, rewards |
 | `js/version.js` | the running version, the changelog, archived versions |
 | `js/config.js` | constants (`LOS.config`) and persisted user settings (`LOS.settings`) |
 | `js/status.js` | the status pill |
@@ -251,7 +298,7 @@ preload any `?files=` photos).
 | `js/store.js` | photo records, their GeoJSON features, geosearch loading, eviction |
 | `js/persist.js` | localStorage state + the `#map=` URL hash |
 | `js/map.js` | the Mapbox map: layers, styling, filters, cones, hover/dim, event routing |
-| `js/panel.js` | the layers · filters · basemap panel |
+| `js/panel.js` | the map settings as four sections (basemap, layers, filters, selection) a design places |
 | `js/viewer.js` | hover preview + full-size modal + H-key peek |
 | `js/tray.js` | the photo list: selection, location badges, filters, hidden photos, thumbnails |
 | `js/history.js` | previously selected photos (`W`/`S` with no list) |
@@ -270,6 +317,11 @@ preload any `?files=` photos).
 | `js/autosave.js` | autosave with a per-photo cooldown (only the end result is saved) |
 | `js/ctxmenu.js` | the right-click menus |
 | `js/keys.js` | the global keyboard router |
+| `js/game.js` | confirmation animations, list progress, the session chip |
+| `js/help.js` | the keys overview (`?`) and the first-time intro |
+| `js/ui.js` | the design contract: registry, live switching, commands, popovers, toasts, policies |
+| `js/ui/classic.js` + `css/ui-classic.css` | the Classic design |
+| `tools/test/` | headless test harness (software rendering only): `states.js` walks the app and takes screenshots, `features.js` asserts the features every design must have (saving is stubbed) |
 
 ## Credits
 

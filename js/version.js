@@ -23,6 +23,7 @@
         "Review, then publish: Publish changes lists every change (which photo, which point, how far it moved) before anything is saved. An experienced user can switch the review off.",
         "Instructions for a tool show as a message above the map with a Cancel button; feedback shows as a toast at the bottom centre.",
         "All three designs are now available. Classic stays the default.",
+        "Fixed in every design: an author name could show twice (\"Unknown artistUnknown artist\"), and the line under the gallery's tabs could be squeezed under the filter row.",
       ],
     },
     {

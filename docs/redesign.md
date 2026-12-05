@@ -218,42 +218,46 @@ Built around the loop of an experienced user: next photo, look, place, place, ne
 
 Follows the Codex design system (https://doc.wikimedia.org/codex/latest/), version 2.8.0: its design tokens for every colour, size, radius and shadow, its component styles (the CSS-only versions; no Vue), its icons. Light surfaces, text `#202122`, progressive blue `#36c`, 2 px corners, system sans-serif at 1 rem, serif for the title, minimum control size 32 px. Its principles shape the model: *content first* (map and photo are the content), *trustworthy* (say what will be published before publishing it), *for curious humans* (labels, not riddles).
 
-**Layout** (desktop)
+**Layout** (desktop, as built)
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ Line of Sight   v1.8.0        Design ▾   Help   Sign in     ⋯      │
+│ Line of Sight  v1.8.0    [Search]    Design ▾  Help  Sign in   ⋯   │
 ├──────────────────────┬─────────────────────────────────────────────┤
-│ List│Photo│Map│Edits │ Select area · Move points · Camera · Subject│
-│──────────────────────│                    Undo Redo [Publish 2 …]  │
+│ List│Photo│Map│Edits │ Select area · Move points │ Camera · Subject│
+│──────────────────────│                   Undo Redo [Publish 2 …]   │
 │ (tab content)        ├─────────────────────────────────────────────┤
-│                      │                                             │
+│                      │        (messages lie over this edge)        │
 │                      │                   MAP                       │
-│                      │   Display: Focus│Quiet│Explore      ＋ − ⌖  │
+│                      │ Display: Focus│Quiet│Explore        ＋ − ⌖  │
+│                      ├─────────────────────────────────────────────┤
+│                      │ status line                    session chip │
 └──────────────────────┴─────────────────────────────────────────────┘
 ```
 
-- **Header**: the name (serif), version, and on the right the design switch, Help, sign-in state and a menu for the rare things (saved lists, wishes, versions, settings).
+- **Header**: the name (serif), version, the place search, and on the right the design switch, Help, sign-in state and a menu for the rare things (saved lists, wishes, versions, the introduction, three settings).
 - **Sidebar with four tabs**, one job each:
-  - **List**: add photos (category search field, "Select an area", "Browse gallery", "Saved lists"), filters as labelled controls, the photos as cards with status chips, a progress bar.
-  - **Photo**: the selected photo and, as two labelled fields, *Camera location* and *Subject location*, each with a status chip (Set, Missing, Unpublished) and a button (Place on map / Move). Previous and Next. Details (uploader, categories) in an accordion. Links to Commons and the Locator Tool.
-  - **Map**: Display level (three radio buttons with a description each), "Other photos react to the mouse", "Preview on hover", basemap, 3D terrain, layers as checkboxes; filters and appearance in accordions.
-  - **Edits** (with a count): the edit list, show edits on the map, autosave (toggle switch and delay), failed saves as messages.
-- **Map toolbar**: the tools as labelled buttons (toggle buttons for the two modes), then Undo, Redo and the one primary button, **Publish changes**.
-- **On the map**: Display level as a toggle-button group, zoom, compass, fly to selected. The hover preview is a small card in a map corner.
+  - **List**: add photos (category search field, "Select an area", "Saved lists"), a progress bar, the filters, the photos as rows with status chips.
+  - **Photo**: the selected photo and, as two labelled fields, *Camera location* and *Subject location*, each with a status chip (Set, Missing, Unpublished change) and a button (Place on the map / Move on the map). Distance and direction, Previous and Next, next to do, show on the map, related photos, the file page on Commons.
+  - **Map**: Display level (three radio buttons with a description each), "Other photos react to the mouse", "Preview a photo on hover" (toggle switches), basemap, 3D terrain, layers, appearance of the selection; the line-of-sight filters in an accordion.
+  - **Edits** (with a count): the changes not yet published, show them on the map, publish automatically after a delay, failed saves with the reason for each.
+- **Map toolbar**: the tools as labelled buttons (toggle buttons for the two modes), then Undo, Redo and the one primary button, **Publish changes**. Labels fold to icons when the map column is narrow.
+- **On the map**: Display level as a toggle-button group (bottom left), zoom, compass, fly to selected (bottom right). The hover preview is a card above the Display group.
+- **Footer line**: the status text and the session chip.
 
 **Dynamics**
 
-- **Master and detail in one sidebar.** Clicking a photo (map or list) opens the *Photo* tab with "‹ List" and Previous / Next; the map stays put. The big viewer opens from the photo or `Space`.
-- **Review, then publish.** "Publish changes…" opens a dialog that lists every change (photo, which point, how far it moved) and the edit summary, with *Publish* and *Cancel*. A checkbox "Don't show this review again" lets an experienced user skip it. No other design has this step.
-- Starting a tool that needs the map (place, select area) shows a notice message with the instruction and a Cancel button, in the toolbar area.
-- Status and rewards are Codex toasts at the bottom centre (short, auto-dismissing); errors are error messages that stay.
+- **Master and detail in one sidebar.** Clicking a photo (map or list) opens the *Photo* tab with "Back to list" and Previous / Next; the map stays put. The big viewer opens from the photo or `Space`.
+- **Review, then publish.** "Publish changes…" opens a dialog that lists every change (photo, which point, how far it moved) and the edit summary, with *Publish* and *Cancel*. A checkbox "Don't show this review again" lets an experienced user skip it (also a switch in the ⋯ menu). No other design has this step.
+- Starting a tool that needs the map (place, select area, Move points) shows a notice message with the instruction and a Cancel button. It lies over the top edge of the map instead of pushing the map down, so the map does not jump under the mouse. Edit mode that a placement switched on (so the new point can be dragged at once) shows no message; the Move points button shows it is on.
+- Events (published, rewards, short notes) are Codex toasts at the bottom centre, short and auto-dismissing; a failed publish is an error message that stays, and opens the Edits tab. The running status is the footer line.
+- The design says "publish" where the others say "save", also in the lines the shared edit bar writes.
 - Settings are instant toggle switches; nothing needs an "apply".
-- The gallery, saved lists, wishes and versions are Codex dialogs.
+- The review is a Codex dialog (the real dialog markup). The shared dialogs (gallery, saved lists, wishes, versions, help) are the same components as in the other designs, drawn with Codex tokens: light, 2 px corners, progressive primary buttons.
 
-**Keys**: the shared set. `T` cycles the sidebar tabs.
+**Keys**: the shared set. `T` and `⇧T` cycle the sidebar tabs; `Esc` stops a tool or closes a dialog and never empties the list.
 
-**Not followed, on purpose**: the map symbols keep the tool's own colours (white camera, orange subject, pink unsaved), because they are data, not interface. Codex has CSS-only tabs that reload the page per click; the tabs here use the Codex tab markup and styles with a few lines of script, since a reload would drop unsaved edits. Dialog, toggle button and toast have no CSS-only version, so they are built on the same tokens and class names. Light mode only for now.
+**Not followed, on purpose**: the map symbols keep the tool's own colours (white camera, orange subject, pink unsaved), because they are data, not interface. The photo viewer stays dark, like a lightbox. Codex has CSS-only tabs that reload the page per click; the tabs here use the Codex tab markup and styles with a few lines of script, since a reload would drop unsaved edits. Dialog, toggle button and toast have no CSS-only version in Codex's documentation, so they use Codex's own class names and styles with a few lines of script instead of Vue. The checkboxes and sliders inside the shared map settings are native controls coloured with the tokens, not Codex checkbox markup: they are one component for all three designs. Light mode only for now.
 
 ## 8. Phones (phase 4)
 

@@ -42,6 +42,9 @@ next to the title to see this list and open an older version.
   are data), the photo viewer stays dark, and the checkboxes and sliders inside
   the shared map settings are the browser's own, tinted with Codex's colour.
 - All three designs are now available. Classic stays the default.
+- Fixed in every design: an author name could show twice ("Unknown
+  artistUnknown artist") and break over three lines in the big photo view; in
+  the gallery, the line under the tabs could be squeezed under the filter row.
 
 ## 1.7.0 — 2026-12-05
 

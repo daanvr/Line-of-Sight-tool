@@ -9,8 +9,8 @@ What is done, what is next, and the decisions taken. A later session can continu
 | 0 | Design document | done | (no release) |
 | 1 | Shared core, clutter levels, hover switch, gamification, Classic fixes | done | 1.6.0 |
 | 2 | Modern | done | 1.7.0 |
-| 3 | Codex | next | 1.8.0 |
-| 4 | Phones, all three | to do | 1.9.0 |
+| 3 | Codex | done | 1.8.0 |
+| 4 | Phones, all three | next | 1.9.0 |
 
 ## How to test on this machine
 
@@ -43,6 +43,13 @@ See section 9 of the design document. Added while working:
 - Modern, narrow map column (both docks open in a window under about 1250 px): the status line hides first, then the search folds to its icon and opens on focus. Computed in `js/ui/modern.js` (`tight`, `tighter`), because it depends on which docks are open.
 - Modern on a phone-sized window, until phase 4: the docks start closed and lie over the map when opened.
 - `js/inspector.js` is a shared component (the selected photo as a docked panel), built once and placed by Modern and Codex; a design passes class names for its buttons.
+- Codex: the instruction messages lie over the top edge of the map (absolutely placed) instead of in the toolbar's flow, so the map does not change size, and so does not jump, when a tool starts or stops.
+- Codex: edit mode that a placement switched on stays on (the new point can be dragged at once, as in Classic), but only Move points chosen by the user shows the instruction message. Modern switches it off instead; both are deliberate.
+- Codex says "publish" everywhere. The two lines the shared edit bar writes ("unsaved, click Save" and the sign-in note) are re-worded for this design in `js/ui/codex.js` rather than adding a wording hook to the core.
+- Codex's two style sheets are loaded only when the design is active (the links are added by `js/ui/codex.js`, before `app.css`), so Classic and Modern do not download 180 KB they never use. The sheets only hold `.cdx-*` rules and `:root` tokens, so they cannot restyle the other designs after a live switch.
+- The icons are generated from the Codex icon package by `tools/codex-icons.py` into `js/ui/codex-icons.js` (59 of them), instead of shipping the whole icon set.
+- A design can draw its own toasts (`toast` in its definition) and its own two location fields in the inspector (`insp.locHtml`).
+- Two small fixes found on the Codex screenshots apply to every design: the author name no longer repeats text that Commons hides for machines ("Unknown artistUnknown artist"), and the gallery's sub-line can no longer be squeezed under the tools row.
 
 ## Log
 

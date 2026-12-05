@@ -302,8 +302,9 @@ html[data-ui="codex"] #editbar .count .remind { font-size: var(--font-size-small
 html[data-ui="codex"] #editbar .note { flex-basis: 100%; max-width: none; font-size: var(--font-size-small, .875rem); color: var(--color-subtle, #54595d); }
 html[data-ui="codex"] #editbar.failed .note { color: var(--color-error, #bf3c2c); }
 /* The same lines in this design's words ("publish", not "save"): see codex.js. */
-html[data-ui="codex"] #editbar .count .remind[data-cx-text], html[data-ui="codex"] #editbar .note[data-cx-text] { font-size: 0; }
+html[data-ui="codex"] #editbar .count .remind[data-cx-text], html[data-ui="codex"] #editbar .note[data-cx-text], html[data-ui="codex"] #status-text[data-cx-text] { font-size: 0; }
 html[data-ui="codex"] #editbar .count .remind[data-cx-text]::after, html[data-ui="codex"] #editbar .note[data-cx-text]::after { content: attr(data-cx-text); font-size: var(--font-size-small, .875rem); }
+html[data-ui="codex"] #status-text[data-cx-text]::after { content: attr(data-cx-text); font-size: var(--font-size-x-small, .8125rem); }
 html[data-ui="codex"] #editbar #retry-btn, html[data-ui="codex"] #editbar #fail-btn {
   min-height: 32px; padding: 0 11px; border-radius: var(--border-radius-base, 2px); animation: none;
   font: inherit; font-weight: 700; font-size: var(--font-size-small, .875rem); cursor: pointer;

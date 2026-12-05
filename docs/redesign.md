@@ -251,7 +251,7 @@ Follows the Codex design system (https://doc.wikimedia.org/codex/latest/), versi
 - **Review, then publish.** "Publish changes…" opens a dialog that lists every change (photo, which point, how far it moved) and the edit summary, with *Publish* and *Cancel*. A checkbox "Don't show this review again" lets an experienced user skip it (also a switch in the ⋯ menu). No other design has this step.
 - Starting a tool that needs the map (place, select area, Move points) shows a notice message with the instruction and a Cancel button. It lies over the top edge of the map instead of pushing the map down, so the map does not jump under the mouse. Edit mode that a placement switched on (so the new point can be dragged at once) shows no message; the Move points button shows it is on.
 - Events (published, rewards, short notes) are Codex toasts at the bottom centre, short and auto-dismissing; a failed publish is an error message that stays, and opens the Edits tab. The running status is the footer line.
-- The design says "publish" where the others say "save", also in the lines the shared edit bar writes.
+- The design says "publish" where the others say "save", also in the lines the shared edit bar and the status line write (re-worded for this design in `js/ui/codex.js`). The failed-saves list is one shared component and keeps its own title.
 - Settings are instant toggle switches; nothing needs an "apply".
 - The review is a Codex dialog (the real dialog markup). The shared dialogs (gallery, saved lists, wishes, versions, help) are the same components as in the other designs, drawn with Codex tokens: light, 2 px corners, progressive primary buttons.
 

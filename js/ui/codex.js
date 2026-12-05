@@ -375,13 +375,25 @@
       [/^autosave in (\d+) s$/, "published automatically in $1 s"],
       [/^Saving needs a Wikimedia account sign-in$/, "Publishing needs a Wikimedia account: you sign in when you publish."],
       [/^Saving failed — will retry$/, "Publishing failed. It is tried again."],
+      // …and the status line.
+      [/ — remember to save$/, ": not published yet"],
+      [/click Save (once )?to sign in/, "choose Publish $1to sign in"],
+      [/use Save to retry/, "choose Publish to retry"],
+      [/see ⚠ failed for the coordinates/, "the Edits tab has the coordinates"],
+      [/Details & coordinates: ⚠ failed/, "The Edits tab has the details"],
+      [/^Autosave (is on|keeps failing|failed)/, "Automatic publishing $1"],
+      [/^Autosave: /, "Automatic publishing: "],
+      [/^Autosaved /, "Published automatically: "],
+      [/^Autosaving /, "Publishing automatically: "],
+      [/^Saving /, "Publishing "],
+      [/^Saved (\d+ photos?) \(wikitext \+ SDC\)/, "Published $1 to Wikimedia Commons"],
     ];
     const reword = (el) => {
       let t = el.textContent;
       WORDS.forEach(([re, to]) => { t = t.replace(re, to); });
       if (el.getAttribute("data-cx-text") !== t) el.setAttribute("data-cx-text", t);
     };
-    const said = [$("edit-remind"), $("edit-note")];
+    const said = [$("edit-remind"), $("edit-note"), $("status-text")];
     const mo2 = new MutationObserver(() => said.forEach(reword));
     said.forEach((el) => { reword(el); mo2.observe(el, { childList: true, characterData: true, subtree: true }); });
     ctx.cleanup(() => { mo2.disconnect(); said.forEach((el) => el.removeAttribute("data-cx-text")); });

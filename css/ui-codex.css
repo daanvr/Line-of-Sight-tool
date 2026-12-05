@@ -301,6 +301,9 @@ html[data-ui="codex"] #editbar .count { flex: 1; min-width: 0; text-align: left;
 html[data-ui="codex"] #editbar .count .remind { font-size: var(--font-size-small, .875rem); font-weight: 400; color: var(--color-subtle, #54595d); }
 html[data-ui="codex"] #editbar .note { flex-basis: 100%; max-width: none; font-size: var(--font-size-small, .875rem); color: var(--color-subtle, #54595d); }
 html[data-ui="codex"] #editbar.failed .note { color: var(--color-error, #bf3c2c); }
+/* The same lines in this design's words ("publish", not "save"): see codex.js. */
+html[data-ui="codex"] #editbar .count .remind[data-cx-text], html[data-ui="codex"] #editbar .note[data-cx-text] { font-size: 0; }
+html[data-ui="codex"] #editbar .count .remind[data-cx-text]::after, html[data-ui="codex"] #editbar .note[data-cx-text]::after { content: attr(data-cx-text); font-size: var(--font-size-small, .875rem); }
 html[data-ui="codex"] #editbar #retry-btn, html[data-ui="codex"] #editbar #fail-btn {
   min-height: 32px; padding: 0 11px; border-radius: var(--border-radius-base, 2px); animation: none;
   font: inherit; font-weight: 700; font-size: var(--font-size-small, .875rem); cursor: pointer;
@@ -412,7 +415,10 @@ html[data-ui="codex"] #gallery .gcap { font-size: var(--font-size-small, .875rem
 html[data-ui="codex"] #tickets .tk-body, html[data-ui="codex"] #lists .tk-body, html[data-ui="codex"] #verpanel .ver-body { padding: 8px 24px 24px; font-size: var(--font-size-small, .875rem); line-height: 1.5; }
 html[data-ui="codex"] #help .tkbox { font-size: var(--font-size-small, .875rem); }
 html[data-ui="codex"] kbd { border-radius: var(--border-radius-base, 2px); background: var(--background-color-neutral-subtle, #f8f9fa); border: 1px solid var(--border-color-base, #a2a9b1); color: var(--color-base, #202122); box-shadow: none; }
-html[data-ui="codex"] #coach { border: 1px solid var(--border-color-progressive, #36c); border-radius: var(--border-radius-base, 2px); box-shadow: var(--shadow); font-size: var(--font-size-small, .875rem); left: auto; right: 24px; top: 120px; bottom: auto; }
+html[data-ui="codex"] #gallery button.primary, html[data-ui="codex"] .tk-bar button.primary, html[data-ui="codex"] .ls-row button.primary {
+  background: var(--background-color-progressive, #36c); border-color: var(--border-color-progressive, #36c); color: #fff; font-weight: 700;
+}
+html[data-ui="codex"] #coach { border: 1px solid var(--border-color-progressive, #36c); border-radius: var(--border-radius-base, 2px); box-shadow: var(--shadow); font-size: var(--font-size-small, .875rem); left: auto; right: 24px; top: 212px; bottom: auto; }
 html[data-ui="codex"] #coach .co-t { font-size: var(--font-size-medium, 1rem); }
 html[data-ui="codex"] #coach .co-b button { min-height: 32px; font-size: var(--font-size-small, .875rem); font-weight: 700; border-color: var(--border-color-interactive, #72777d); }
 html[data-ui="codex"] #coach .co-b button.primary { background: var(--background-color-progressive, #36c); border-color: var(--border-color-progressive, #36c); color: #fff; }

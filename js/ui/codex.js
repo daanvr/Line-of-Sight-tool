@@ -368,6 +368,23 @@
     const mo = new MutationObserver(() => { if ($("savefail").classList.contains("show")) showTab("edits"); });
     mo.observe($("savefail"), { attributes: true, attributeFilter: ["class"] });
     ctx.cleanup(() => mo.disconnect());
+    // The shared edit bar says "save"; this design says "publish" everywhere.
+    const WORDS = [
+      [/^unsaved — click Save$/, "not published yet: choose Publish"],
+      [/^saving…$/, "publishing…"],
+      [/^autosave in (\d+) s$/, "published automatically in $1 s"],
+      [/^Saving needs a Wikimedia account sign-in$/, "Publishing needs a Wikimedia account: you sign in when you publish."],
+      [/^Saving failed — will retry$/, "Publishing failed. It is tried again."],
+    ];
+    const reword = (el) => {
+      let t = el.textContent;
+      WORDS.forEach(([re, to]) => { t = t.replace(re, to); });
+      if (el.getAttribute("data-cx-text") !== t) el.setAttribute("data-cx-text", t);
+    };
+    const said = [$("edit-remind"), $("edit-note")];
+    const mo2 = new MutationObserver(() => said.forEach(reword));
+    said.forEach((el) => { reword(el); mo2.observe(el, { childList: true, characterData: true, subtree: true }); });
+    ctx.cleanup(() => { mo2.disconnect(); said.forEach((el) => el.removeAttribute("data-cx-text")); });
 
     // ---- Footer: status and the session chip ---------------------------------------------------------
     ctx.move($("status"), q(".cx-status"));

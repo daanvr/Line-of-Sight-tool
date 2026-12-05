@@ -244,6 +244,7 @@ html, body {
 #modal .meta .title { font-size: 14px; font-weight: 600; }
 #modal .meta .by { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
 #modal .meta .by a { color: var(--muted); }
+#modal .meta .by div, #modal .meta .by p { display: inline; } /* Commons wraps some author names in a block */
 #modal .meta .links { margin-top: 10px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 #modal .meta .links a {
   font-size: 12.5px;

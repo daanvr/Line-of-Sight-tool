@@ -287,7 +287,8 @@ T.run(async ({ browser, base, live }) => {
     await key("q");
     const pm = await free(0.45, 0.6);
     await p.mouse.click(pm.x, pm.y); await T.sleep(500);
-    ok(await ev(() => !LOS.edit.isActive() && !LOS.edit.isPlacing() && LOS.edit.canUndo()), "after placing with Q the tool falls back to Browse (edit mode off)");
+    ok(await ev(() => !LOS.edit.isActive() && !LOS.edit.isPlacing() && LOS.edit.canUndo()), "after placing with Q the tool falls back to Browse (edit mode off)",
+      await ev((pm) => ({ edit: LOS.edit.isActive(), placing: LOS.edit.isPlacing(), undo: LOS.edit.canUndo(), sel: !!LOS.tray.getSelectedUrl(), at: pm, el: document.elementFromPoint(pm.x, pm.y).className, status: document.getElementById("status-text").textContent }), pm));
     await key("a");
     await p.keyboard.down("Meta"); await p.keyboard.press("k"); await p.keyboard.up("Meta"); await T.sleep(400);
     ok(await ev(() => document.getElementById("mo-pal").classList.contains("show") && document.activeElement.tagName === "INPUT"), "⌘K opens the command palette");

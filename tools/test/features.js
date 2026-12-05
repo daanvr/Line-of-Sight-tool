@@ -89,7 +89,7 @@ T.run(async ({ browser, base, live }) => {
       if (x < box.left + 40 || y < box.top + 40 || x > box.right - 40 || y > box.bottom - 40) continue;
       const el = document.elementFromPoint(x, y);
       if (!el || !el.closest(".mapboxgl-canvas-container, .mapboxgl-canvas")) continue;
-      const f = LOS.mapView.topFeatureAt([q.x, q.y]);
+      const f = LOS.mapView.topFeatureAt({ x: q.x, y: q.y });
       if (f) return { x, y, url: f.properties.url };
     }
     return null;
@@ -158,13 +158,25 @@ T.run(async ({ browser, base, live }) => {
   await shot("08-placing");
   await p.mouse.click(p1.x, p1.y); await T.sleep(140);
   ok(await ev(() => !!document.querySelector(".fx.fx-camera")), "placing a camera plays the camera confirmation");
-  await T.sleep(160); await shot("09-fx-camera");
-  await T.sleep(700);
+  await T.sleep(900);
   await key("e");
   await p.mouse.click(p2.x, p2.y); await T.sleep(140);
   ok(await ev(() => !!document.querySelector(".fx.fx-subject")), "placing a subject plays a different confirmation");
-  await T.sleep(200); await shot("10-fx-subject");
-  await T.sleep(1200);
+  await T.sleep(1500);
+  // The animations are over in a second; to LOOK at them, replay each one
+  // frozen mid-way (camera left, subject right, the line between them).
+  await ev((u) => {
+    const r = LOS.store.get(u), keep = mapboxgl.Marker.prototype.remove;
+    mapboxgl.Marker.prototype.remove = function () { if (!this.getElement().classList.contains("fx")) return keep.call(this); return this; };
+    LOS.game.burst(r.cam, "camera"); LOS.game.burst(r.obj, "subject"); LOS.game.drawLine(r);
+    document.getAnimations().forEach((a) => {
+      const t = a.effect && a.effect.target;
+      if (t && t.closest && t.closest(".fx, .fx-line")) { a.pause(); a.currentTime = (a.effect.getTiming().delay || 0) + 0.45 * a.effect.getTiming().duration; }
+    });
+    window.__fxKeep = keep;
+  }, todo);
+  await shot("09-fx-frozen");
+  await ev(() => { mapboxgl.Marker.prototype.remove = window.__fxKeep; document.querySelectorAll(".fx, .fx-line").forEach((e) => e.remove()); });
   const prog1 = await ev(() => LOS.tray.progress());
   ok(prog1.complete === prog0.complete + 1, "the list's progress counts the completed photo", { prog0, prog1 });
   ok(await ev(() => { const c = document.getElementById("game-chip"); return c && !c.classList.contains("zero") && /2/.test(c.textContent); }), "the session chip counts the points");

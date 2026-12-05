@@ -122,6 +122,16 @@ async function waitForApp(p, { timeout = 90000, needPhotos = false } = {}) {
 async function shot(p, name, opts = {}) {
   fs.mkdirSync(path.dirname(path.join(OUT, name)), { recursive: true });
   const file = path.join(OUT, name.endsWith(".png") ? name : `${name}.png`);
+  // Software rendering paints late: wait until the map is idle and the page
+  // had a quiet moment, or panels come out half painted.
+  await p.evaluate(() => new Promise((res) => {
+    const t0 = Date.now();
+    (function tick() {
+      const m = window.LOS && LOS.mapView && LOS.mapView.map;
+      if (Date.now() - t0 > 4000 || !m || (m.loaded() && !m.isMoving())) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(res, 250)));
+      else setTimeout(tick, 120);
+    })();
+  })).catch(() => {});
   await p.screenshot({ path: file, ...opts });
   console.log(`[shot] ${path.relative(ROOT, file)}`);
   return file;

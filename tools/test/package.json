@@ -1,0 +1,8 @@
+{
+  "name": "los-test-tools",
+  "private": true,
+  "description": "Headless-Chrome test harness for the Line of Sight tool (software rendering only).",
+  "dependencies": {
+    "puppeteer-core": "19.11.1"
+  }
+}

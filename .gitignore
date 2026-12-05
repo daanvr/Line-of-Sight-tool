@@ -1,2 +1,5 @@
 oauth_config.local.js
 .DS_Store
+node_modules/
+tools/test/out/
+tools/test/.chrome-profile/

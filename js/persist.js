@@ -102,7 +102,7 @@
         filters: LOS.settings.filters,
         basemap: LOS.settings.basemap,
         terrain: LOS.settings.terrain,
-        panelCollapsed: !!document.getElementById("panel")?.classList.contains("collapsed"),
+        panelCollapsed: true, // kept for older (archived) versions that read it
         search: LOS.mapView.getLastSearch(),
         modal: LOS.viewer.getModalState(),
         lastModal: LOS.viewer.getLastModal(),

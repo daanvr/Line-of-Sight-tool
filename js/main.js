@@ -63,6 +63,7 @@
     LOS.store.syncSources();
     if (replace) LOS.tray.closeTray();
     LOS.tray.addToTray(urls);
+    LOS.bus.emit("photos:loaded", { count: urls.length, label });
     LOS.tray.selectPhoto(urls[0], { preview: true, scroll: true });
     // Auto-zoom to the loaded photos — unless the link carried its own #map
     // view, which always wins. A single photo with camera + object gets its
@@ -116,10 +117,15 @@
   LOS.autosave.init();
   LOS.savelog.init();
   LOS.ctxmenu.init();
+  LOS.game.init();
+  LOS.help.init();
   LOS.keys.init();
 
+  // The map settings are built once; the design places them. Then the design
+  // chosen in <head> (?ui= link → stored choice → Classic) mounts: it builds
+  // its own chrome and moves the shared components into its slots.
   LOS.panel.build();
-  LOS.panel.setCollapsed(restored.panelCollapsed);
+  LOS.ui.init();
 
   // Restore any photo that was open big when the page was left.
   if (restored.pendingModal) LOS.viewer.openModal(restored.pendingModal);

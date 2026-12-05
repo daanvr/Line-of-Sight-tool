@@ -437,6 +437,7 @@
     saving = false;
     LOS.edit.renderOverlay();
     LOS.edit.updateEditUI();
+    LOS.bus.emit("save:done", { saved: savedUrls.size, failed: failures.length, auto: !!auto });
     return { savedUrls, failures, retryable };
   }
 
@@ -460,7 +461,8 @@
   }
 
   function init() {
-    document.getElementById("save-btn").addEventListener("click", saveEdits);
+    // Through the design: Codex reviews the changes before publishing.
+    document.getElementById("save-btn").addEventListener("click", () => LOS.ui.policy("save"));
     $retryBtn.addEventListener("click", () => { clearRetryTimer(); saveEdits(); });
   }
 

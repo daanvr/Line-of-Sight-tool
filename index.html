@@ -19,32 +19,32 @@
   <link rel="preconnect" href="https://commons.wikimedia.org" />
   <link rel="preconnect" href="https://commons.wikimedia.org" crossorigin />
 
+  <!-- Which of the three designs (classic · modern · codex)? A ?ui= link wins
+       over the stored choice; Classic is the default. Set before the first
+       paint so the right stylesheet rules apply from the start. -->
+  <script>
+    (function () {
+      var ok = ["classic", "modern", "codex"], ui = null;
+      try { ui = new URLSearchParams(location.search).get("ui"); } catch (e) {}
+      if (ok.indexOf(ui) < 0) {
+        try { ui = (JSON.parse(localStorage.getItem("los-prefs-v3") || "{}") || {}).design; } catch (e) { ui = null; }
+      }
+      if (ok.indexOf(ui) < 0) ui = "classic";
+      document.documentElement.setAttribute("data-ui", ui);
+    })();
+  </script>
+
+  <!-- Shared components + tokens, then one sheet per design (each scoped to
+       html[data-ui="…"]). -->
   <link rel="stylesheet" href="css/app.css?v=1.5.0" />
+  <link rel="stylesheet" href="css/ui-classic.css?v=1.5.0" />
 </head>
 <body>
   <div id="map"></div>
 
-  <div id="intro">
-    <h1><span class="dot"></span> Line of Sight <button id="ver-badge"></button></h1>
-    <p>
-      Photos from <strong>Wikimedia Commons</strong> on the terrain. A cone shows the
-      direction each photo faces — its width reflects how far the subject is.
-    </p>
-    <p class="hint">Hover to preview · click to open · right-click for map services</p>
-  </div>
-
+  <!-- Shared components. Each is owned by one core module and keeps its id;
+       the active design (js/ui/*.js) moves them into its own layout. -->
   <div id="status"><span class="spinner"></span><span id="status-text">Move the map to load photos…</span></div>
-
-  <div id="controls">
-    <button class="pbtn" id="edit-btn">✎ Edit photo locations</button>
-    <button class="pbtn" id="select-btn">▱ Select photos in an area</button>
-    <button class="pbtn" id="lists-btn" title="Photo lists saved to your user space on Commons — save the photo list, or reopen one">★ Saved photo lists</button>
-    <button class="pbtn" id="tickets-btn" title="Wishes &amp; feedback — file a wish, see what's planned and done">💡 Wishes &amp; feedback</button>
-    <div id="panel" class="collapsed">
-      <div class="phead"><span>Layers · filters · basemap</span><span class="chev">▾</span></div>
-      <div class="pbody"><!-- built by js/panel.js from LOS.settings --></div>
-    </div>
-  </div>
 
   <div id="ctxmenu"></div>
 
@@ -71,6 +71,7 @@
 
   <div id="editlist">
     <div class="ehead"><span>Edits — hover to preview · click to go</span><button id="editlist-close" aria-label="Close">×</button></div>
+    <div class="eopts" id="editlist-opts"></div>
     <div class="eitems" id="editlist-items"></div>
   </div>
 
@@ -87,6 +88,7 @@
       <input id="cat-search" type="text" placeholder="＋ Add photos from a category…" autocomplete="off" spellcheck="false">
       <div id="cat-results"></div>
     </div>
+    <div class="tprog" id="tray-progress" title="Photos in the list that have both a camera and a subject location"><div class="tprog-bar"><i></i></div><span class="tprog-txt"></span></div>
     <div class="tactions"><button id="tray-locator">Open all in Locator Tool ↗</button><button id="tray-savelist" title="Save this photo list under a title to your user space on Commons, to come back to later">★ Save list to Commons…</button></div>
     <div id="tray-filter"></div>
     <div class="titems" id="tray-items"></div>
@@ -149,6 +151,15 @@
     </div>
   </div>
 
+  <!-- Toasts (js/ui.js) and the parking place for components no design has
+       placed yet: the version badge, the session chip, the map settings. -->
+  <div id="toasts" aria-live="polite"></div>
+  <div id="pool" hidden>
+    <button id="ver-badge"></button>
+    <button id="game-chip" type="button" data-pop="pop-game" title="This session: points placed · photos completed"></button>
+    <div id="pop-game" class="pop"></div>
+  </div>
+
   <!-- Local, git-ignored dev override: window.LOS_OAUTH = { accessToken: "…" }
        skips the sign-in flow entirely; { clientId: "…" } swaps in a dev OAuth
        client (e.g. one with a localhost callback). Missing file is fine —
@@ -159,6 +170,8 @@
        util/config/status first, main.js last; everything else talks through
        the LOS namespace at call time, so relative order barely matters. -->
   <script src="js/util.js?v=1.5.0"></script>
+  <script src="js/bus.js?v=1.5.0"></script>
+  <script src="js/prefs.js?v=1.5.0"></script>
   <script src="js/version.js?v=1.5.0"></script>
   <script src="js/config.js?v=1.5.0"></script>
   <script src="js/status.js?v=1.5.0"></script>
@@ -186,6 +199,10 @@
   <script src="js/panel.js?v=1.5.0"></script>
   <script src="js/map.js?v=1.5.0"></script>
   <script src="js/keys.js?v=1.5.0"></script>
+  <script src="js/game.js?v=1.5.0"></script>
+  <script src="js/help.js?v=1.5.0"></script>
+  <script src="js/ui.js?v=1.5.0"></script>
+  <script src="js/ui/classic.js?v=1.5.0"></script>
   <script src="js/main.js?v=1.5.0"></script>
 </body>
 </html>

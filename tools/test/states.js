@@ -40,12 +40,12 @@ T.run(async ({ browser, base, live }) => {
 
   await step("02-panel-open", async () => {
     await p.evaluate(() => {
-      if (LOS.ui && LOS.ui.openMapPanel) LOS.ui.openMapPanel(true);
+      if (LOS.ui && LOS.ui.togglePop) LOS.ui.togglePop(window.LOS_TEST_MAPPOP || "pop-layers");
       else LOS.panel.setCollapsed(false);
     });
   });
   await p.evaluate(() => {
-    if (LOS.ui && LOS.ui.openMapPanel) LOS.ui.openMapPanel(false);
+    if (LOS.ui && LOS.ui.closePops) LOS.ui.closePops();
     else LOS.panel.setCollapsed(true);
   });
 
@@ -72,12 +72,12 @@ T.run(async ({ browser, base, live }) => {
 
   await step("06-editlist-open", async () => {
     await p.evaluate(() => {
-      if (LOS.ui && LOS.ui.showEditList) LOS.ui.showEditList(true);
+      if (LOS.edit.showList) LOS.edit.showList();
       else document.getElementById("editlist").classList.add("show");
     });
   });
   await p.evaluate(() => {
-    if (LOS.ui && LOS.ui.showEditList) LOS.ui.showEditList(false);
+    if (LOS.edit.hideList) LOS.edit.hideList();
     else document.getElementById("editlist").classList.remove("show");
   });
 

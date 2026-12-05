@@ -21,6 +21,19 @@
   let pendingPoint = null;    // rAF-throttled hover query
   let rafId = 0;
   let photoClickTimer = null; // click-vs-dblclick discrimination on single-location dots
+  let navControl = null;
+  let selId = null;           // feature id of the selected photo
+  let clutterOverride = null; // a temporary level (area selection lifts "focus")
+
+  // ---- Clutter level: how much of the OTHER photos the map shows ----------------------
+  //   explore  everything, fully active (1.5.0 behaviour)
+  //   quiet    the selected / edited photos at full size, the rest small and
+  //            faint; whether the rest reacts to the mouse is a switch
+  //   focus    only the selected photo and photos with unsaved edits
+  const clutter = () => clutterOverride || LOS.prefs.get("clutter");
+  const QUIET = { size: 0.42, line: 0.4, opacity: { cones: 0.22, lines: 0.38, objects: 0.5, cameras: 0.5 } };
+  /** Are the other photos mouse-transparent right now? */
+  const othersInert = () => clutter() === "quiet" && !LOS.prefs.get("quietInteractive");
 
   // Layer ids === source ids. Which opacity props each layer dims on hover.
   const OPACITY = [
@@ -50,6 +63,7 @@
 
     const geocoder = new MapboxGeocoder({ accessToken: mapboxgl.accessToken, mapboxgl, marker: false });
     map.addControl(geocoder, "top-right");
+    LOS.mapView.geocoderEl = document.querySelector(".mapboxgl-ctrl-geocoder");
     geocoder.on("result", (e) => {
       lastSearch = e.result?.place_name || e.result?.text || lastSearch;
       LOS.persist.saveDebounced();
@@ -58,7 +72,20 @@
       lastSearch = "";
       LOS.persist.saveDebounced();
     });
-    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), "top-right");
+    navControl = new mapboxgl.NavigationControl({ visualizePitch: true });
+    map.addControl(navControl, "top-right");
+    LOS.mapView.navEl = navControl._container;
+
+    // Clutter level + hover switch: settings → map, live.
+    LOS.bus.on("prefs:clutter", applyClutter);
+    LOS.bus.on("prefs:quietInteractive", () => { clearHover(); LOS.viewer.restoreSelectedPreview(); announceClutter(); });
+    LOS.bus.on("prefs:hoverPreview", () => {
+      clearHover();
+      LOS.viewer.restoreSelectedPreview();
+      LOS.status.set(LOS.prefs.get("hoverPreview")
+        ? "Preview on hover is on — hover a dot, Space opens it"
+        : "Preview on hover is off — the preview stays on the selected photo", false);
+    });
 
     // Restore the search box text; keep tracking what the user types.
     const gi = document.querySelector(".mapboxgl-ctrl-geocoder input");
@@ -254,10 +281,10 @@
         if (photoClickTimer) clearTimeout(photoClickTimer);
         photoClickTimer = setTimeout(() => {
           photoClickTimer = null;
-          LOS.viewer.openModal(f.properties);
+          LOS.ui.policy("photoClick", f.properties);
         }, 260);
       } else {
-        LOS.viewer.openModal(f.properties);
+        LOS.ui.policy("photoClick", f.properties);
       }
     });
 
@@ -265,7 +292,7 @@
     for (const layerId of ["cameras", "objects"]) {
       map.on("dblclick", layerId, (e) => {
         if (LOS.select.isActive()) return;
-        const f = e.features && e.features[0];
+        const f = pick(e.features);
         const rec = f && LOS.store.get(f.properties.url);
         if (!rec) return;
         const missing = !rec.cam ? "camera" : (!rec.obj ? "object" : null);
@@ -278,8 +305,8 @@
 
     // Edit mode: drag camera / subject points (mousedown on the point layers
     // hijacks the gesture from the map pan; a <3px move still counts as click).
-    map.on("mousedown", "cameras", (e) => LOS.edit.onLayerMouseDown(e, "camera"));
-    map.on("mousedown", "objects", (e) => LOS.edit.onLayerMouseDown(e, "object"));
+    map.on("mousedown", "cameras", (e) => { const f = pick(e.features); if (f) LOS.edit.onLayerMouseDown(e, "camera", f); });
+    map.on("mousedown", "objects", (e) => { const f = pick(e.features); if (f) LOS.edit.onLayerMouseDown(e, "object", f); });
     map.on("mouseup", LOS.edit.endDrag);
     document.addEventListener("mouseup", LOS.edit.endDrag);
 
@@ -299,10 +326,23 @@
     map.on("movestart", LOS.ctxmenu.hide);
   }
 
-  function topFeatureAt(point) {
-    const bb = [[point.x - 3, point.y - 3], [point.x + 3, point.y + 3]];
-    const fs = map.queryRenderedFeatures(bb, { layers: LOS.store.SOURCE_IDS });
-    return fs.length ? fs[0] : null;
+  /** Which of the features under the mouse counts: the selected photo first
+      (coincident dots are common), then one with unsaved edits, then the top
+      one — unless the other photos are inert (quiet level, interaction off),
+      in which case only the selected / edited ones exist for the mouse. */
+  function pick(fs) {
+    if (!fs || !fs.length) return null;
+    const mine = fs.find((f) => f.id === selId) || fs.find((f) => f.properties && f.properties.edited);
+    if (mine) return mine;
+    return othersInert() ? null : fs[0];
+  }
+
+  function topFeatureAt(point, pad = 3) {
+    const bb = [[point.x - pad, point.y - pad], [point.x + pad, point.y + pad]];
+    let fs;
+    try { fs = map.queryRenderedFeatures(bb, { layers: LOS.store.SOURCE_IDS.filter((id) => map.getLayer(id)) }); }
+    catch { return null; }
+    return pick(fs);
   }
 
   // ---- Hover + dim ---------------------------------------------------------------------
@@ -316,7 +356,10 @@
     if (!f) {
       // Hover ended: undim everything, then fall back to the selected
       // photo's preview (never to an empty preview box).
-      if (hoverId !== null) clearHover();
+      if (hoverId !== null) {
+        if (LOS.prefs.get("hoverPreview")) clearHover();
+        else { setHover(hoverId, false); hoverId = null; hoverUrl = null; map.getCanvas().style.cursor = ""; }
+      }
       LOS.viewer.restoreSelectedPreview();
       return;
     }
@@ -327,6 +370,9 @@
     hoverUrl = f.properties.url;
     setHover(hoverId, true); // cheap per-feature highlight
     map.getCanvas().style.cursor = LOS.edit.isActive() ? "move" : "pointer";
+    // Hover preview switched off: the dot still shows it can be clicked, but
+    // nothing dims and the preview stays on the selected photo.
+    if (!LOS.prefs.get("hoverPreview")) return;
     enterDimSession();       // dim others (once per gesture)
     LOS.viewer.showPreview(f.properties);
   }
@@ -401,8 +447,11 @@
     if (!cfg || !map.getLayer(id)) return;
     for (const prop of cfg.props) {
       const full = opacityFull(id, prop);
-      map.setPaintProperty(id, prop,
-        ["case", ["boolean", ["feature-state", "hover"], false], full, dimActive ? C.DIM : full]);
+      // Quiet level: everything but the selected / edited photos is faint.
+      const rest = clutter() === "quiet"
+        ? ["case", ["any", SEL, EDITED], full, full * QUIET.opacity[id]]
+        : full;
+      map.setPaintProperty(id, prop, ["case", HOV, full, dimActive ? C.DIM : rest]);
     }
   }
 
@@ -422,35 +471,43 @@
     }
   }
 
+  // Expressions shared by the paint code below.
+  const SEL = ["boolean", ["feature-state", "sel"], false];
+  const HOV = ["boolean", ["feature-state", "hover"], false];
+  const EDITED = ["==", ["get", "edited"], true];
+
   // ---- Layer styling (settings -> Mapbox paint) -------------------------------------------
   // The selected photo (feature-state "sel") is drawn a little louder: a
   // brighter, thicker line of sight and white-ringed points.
-  const SEL = ["boolean", ["feature-state", "sel"], false];
   function applyLayerStyle(id) {
     if (!map.getLayer(id)) return;
     const c = LOS.settings.layers[id];
+    const quiet = clutter() === "quiet";
+    // Quiet level: a size for the photo being worked on (selected, hovered,
+    // unsaved) and a much smaller one for the rest.
+    const q = (full, k) => (quiet ? ["case", ["any", SEL, HOV, EDITED], full, full * k] : full);
     map.setLayoutProperty(id, "visibility", c.visible ? "visible" : "none");
     if (id === "cones") {
       map.setPaintProperty("cones", "fill-color", c.ramp ? ["get", "color"] : c.color);
     } else if (id === "lines") {
       map.setPaintProperty("lines", "line-color", ["case", SEL, "#ffffff", c.color]);
       map.setPaintProperty("lines", "line-width", ["interpolate", ["linear"], ["zoom"],
-        10, ["case", SEL, c.width * 1.4, c.width * 0.5], 18, ["case", SEL, c.width * 2.2, c.width]]);
+        10, ["case", SEL, c.width * 1.4, q(c.width * 0.5, QUIET.line)],
+        18, ["case", SEL, c.width * 2.2, q(c.width, QUIET.line)]]);
     } else if (id === "objects") {
       map.setPaintProperty("objects", "circle-color", c.color);
-      map.setPaintProperty("objects", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, c.size * 0.6, 18, c.size]);
-      map.setPaintProperty("objects", "circle-stroke-width", ["case", SEL, 2.5, 1]);
+      map.setPaintProperty("objects", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, q(c.size * 0.6, QUIET.size), 18, q(c.size, QUIET.size)]);
+      map.setPaintProperty("objects", "circle-stroke-width", ["case", SEL, 2.5, quiet ? 0.5 : 1]);
       map.setPaintProperty("objects", "circle-stroke-color", ["case", SEL, "#ffffff", "rgba(0,0,0,0.4)"]);
     } else if (id === "cameras") {
       map.setPaintProperty("cameras", "circle-color", c.color);
       map.setPaintProperty("cameras", "circle-stroke-color", c.color);
-      map.setPaintProperty("cameras", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, c.size * 0.6, 18, c.size]);
-      map.setPaintProperty("cameras", "circle-stroke-width", ["case", SEL, 3, 1.5]);
+      map.setPaintProperty("cameras", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, q(c.size * 0.6, QUIET.size), 18, q(c.size, QUIET.size)]);
+      map.setPaintProperty("cameras", "circle-stroke-width", ["case", SEL, 3, quiet ? ["case", ["any", HOV, EDITED], 1.5, 0.75] : 1.5]);
     }
     applyOpacity(id);
   }
 
-  let selId = null;
   /** Mark one photo (by record id) as the selected one on the map. */
   function setSelectedFeature(id) {
     for (const src of LOS.store.SOURCE_IDS) {
@@ -460,7 +517,33 @@
         if (id != null) map.setFeatureState({ source: src, id }, { sel: true });
       } catch { /* source mid-reload — re-applied on the next update */ }
     }
+    const changed = selId !== id;
     selId = id;
+    // Focus level shows the selected photo only — the filter names it by id.
+    if (changed && clutter() === "focus") applyFilters();
+  }
+
+  /** The level changed (setting, key, or a temporary override). */
+  function applyClutter() {
+    if (!map || !map.getLayer("cameras")) return;
+    clearHover();
+    applyAllStyles();
+    applyFilters();
+    LOS.viewer.restoreSelectedPreview();
+    announceClutter();
+    LOS.ui.sync();
+  }
+  function announceClutter() {
+    const lvl = clutter();
+    LOS.status.set(
+      lvl === "focus" ? (selId != null ? "Focus — only the selected photo and unsaved edits are on the map (3 = everything)" : "Focus — select a photo to see it, or press 3 to explore")
+      : lvl === "quiet" ? `Quiet — other photos are small${LOS.prefs.get("quietInteractive") ? "; they still react to the mouse (I turns that off)" : " and ignore the mouse (I turns that on)"}`
+      : "Explore — every photo is shown and reacts to the mouse", false);
+  }
+  function overrideClutter(level) {
+    if (clutterOverride === level) return;
+    clutterOverride = level;
+    applyClutter();
   }
   function applyAllStyles() {
     LOS.store.SOURCE_IDS.forEach(applyLayerStyle);
@@ -521,9 +604,11 @@
     return ["all", len, bear];
   }
   function buildFilterFor(id) {
+    // Focus level: nothing but the selected photo and unsaved edits.
+    if (clutter() === "focus") return ["any", EDITED, ["==", ["id"], selId == null ? -1 : selId]];
     // Photos with unsaved edits always pass — a filter must never hide the
     // point someone is in the middle of moving or just placed.
-    return ["any", ["==", ["get", "edited"], true], baseFilterFor(id)];
+    return ["any", EDITED, baseFilterFor(id)];
   }
   function applyFilters() {
     for (const id of LOS.store.SOURCE_IDS) {
@@ -545,8 +630,12 @@
     init,
     clearHover, clearHoverIfAny,
     hoverFromList, endListHover,
-    getHoverUrl: () => hoverUrl,
+    // With the hover preview off, "the photo under the mouse" doesn't exist
+    // for Space / H / F: they act on the selected photo.
+    getHoverUrl: () => (LOS.prefs.get("hoverPreview") ? hoverUrl : null),
     setSelectedFeature,
+    clutter, overrideClutter, applyClutter, othersInert,
+    topFeatureAt: (point, pad) => topFeatureAt(point, pad),
     applyLayerStyle, applyAllStyles, applyFilters, applyTerrain,
     rebuildCones, rebuildConesDebounced,
     coneRadiusMeters,

@@ -316,7 +316,6 @@
   }
 
   function wire() {
-    document.getElementById("tickets-btn").addEventListener("click", () => (isOpen() ? close() : open()));
     document.getElementById("tk-close").addEventListener("click", close);
     $t.addEventListener("click", (e) => { if (e.target === $t) close(); });
 

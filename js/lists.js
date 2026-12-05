@@ -247,7 +247,6 @@
     document.getElementById("ls-close").addEventListener("click", close);
     $p.addEventListener("click", (e) => { if (e.target === $p) close(); });
     document.getElementById("tray-savelist").addEventListener("click", open);
-    document.getElementById("lists-btn").addEventListener("click", open);
     $body.addEventListener("input", (e) => {
       if (e.target.id === "ls-title") draft.title = e.target.value;
       if (e.target.id === "ls-desc") draft.desc = e.target.value;

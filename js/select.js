@@ -9,7 +9,7 @@
   let active = false;    // is the user drawing a selection polygon
   let pts = [];          // [lng,lat] vertices of the in-progress polygon
   let clickTimer = null; // single- vs double-click discrimination
-  let $btn = null;       // the "Select photos in an area" button
+  let lifted = false;    // focus level was lifted to quiet while selecting
 
   const isActive = () => active;
 
@@ -26,8 +26,14 @@
     const map = LOS.mapView.map;
     map.doubleClickZoom.disable();
     map.getCanvas().style.cursor = "crosshair";
-    $btn?.classList.add("active");
-    LOS.status.set("Click to add points · double-click to finish · Esc to cancel", false);
+    // In focus level nothing but the current photo is drawn — show the other
+    // photos (small) while selecting, so you can see what you select.
+    if (LOS.mapView.clutter() === "focus") { lifted = true; LOS.mapView.overrideClutter("quiet"); }
+    const text = LOS.ui.isPhone()
+      ? "Tap to add points · tap Finish when the area is closed"
+      : "Click to add points · double-click to finish · Esc to cancel";
+    LOS.status.set(text, false);
+    LOS.bus.emit("select:mode", { on: true, text });
   }
 
   function exit() {
@@ -38,7 +44,8 @@
     const map = LOS.mapView.map;
     map.doubleClickZoom.enable();
     map.getCanvas().style.cursor = "";
-    $btn?.classList.remove("active");
+    if (lifted) { lifted = false; LOS.mapView.overrideClutter(null); }
+    LOS.bus.emit("select:mode", { on: false });
   }
 
   /** Defer adding a vertex briefly so a double-click (finish) doesn't also
@@ -99,10 +106,12 @@
     LOS.tray.openTray(urls);
   }
 
-  function init() {
-    $btn = document.getElementById("select-btn");
-    $btn.addEventListener("click", enter);
-  }
+  function init() { /* started through the "select.area" command (js/ui.js) */ }
 
-  LOS.select = { init, isActive, enter, exit, onClick, onDblClick, render };
+  LOS.select = {
+    init, isActive, enter, exit, onClick, onDblClick, render,
+    finish, pointCount: () => pts.length,
+    /** Add a vertex right away (phones: no double-click to wait for). */
+    addPoint(lngLat) { pts.push([lngLat.lng, lngLat.lat]); render(null); LOS.bus.emit("select:points", pts.length); },
+  };
 })();

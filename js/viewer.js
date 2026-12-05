@@ -88,6 +88,7 @@
       instead of to an empty preview. Preview ONLY — no map hover/dim (that is
       reserved for actual hovering). No-ops (cheap) when already showing it. */
   function restoreSelectedPreview() {
+    if (LOS.ui.def()?.noPinnedPreview) return; // the design shows the selection in its inspector
     const url = LOS.tray.getSelectedUrl();
     if (!url) return;
     const rec = LOS.store.get(url);
@@ -170,6 +171,7 @@
     lastModal = { url: p.url, title: p.title }; // H reopens this after closing
     LOS.tray.setSelected(p.url);                // C/O now place for this photo
     LOS.persist.save();
+    LOS.bus.emit("viewer:open", p);
     LOS.api.fetchAttribution(p.title).then((a) => {
       if (token !== modalToken) return; // modal closed or changed
       const by = a.authorHtml && a.authorHtml.length
@@ -192,6 +194,7 @@
     endModalPeek();
     $modal.classList.remove("peek"); // never leave a stale peek behind
     LOS.persist.save();
+    LOS.bus.emit("viewer:close");
   }
 
   // ---- Under the big photo: uploader, depicts, all categories -------------------

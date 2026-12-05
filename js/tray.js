@@ -41,7 +41,8 @@
     document.body.classList.add("tray-open");
     $tray.classList.add("show");
     renderTray();
-    LOS.status.set(`${U.plural(trayUrls.length, "photo")} selected — set locations from the tray`, false);
+    LOS.status.set(`${U.plural(trayUrls.length, "photo")} selected — set locations from the list`, false);
+    LOS.bus.emit("tray:filled", { count: trayUrls.length, replaced: true });
   }
 
   /** URL preloads, category adds, and the context menu APPEND.
@@ -57,6 +58,7 @@
     document.body.classList.add("tray-open");
     $tray.classList.add("show");
     renderTray();
+    if (added) LOS.bus.emit("tray:filled", { count: added, replaced: false });
     return added;
   }
 
@@ -66,6 +68,7 @@
     trayUrls = [];
     traySet.clear();
     LOS.categories.closeResults();
+    renderTray();
   }
 
   // ---- Selection -------------------------------------------------------------------
@@ -82,6 +85,7 @@
     LOS.history.push(url);
     LOS.locate.onSelect(url);
     LOS.gallery?.markCurrent();
+    LOS.bus.emit("select:changed", url);
   }
 
   /** Select a photo (tray click, ↑/↓/W/S navigation, opening it big): the row
@@ -96,7 +100,10 @@
     LOS.locate.onSelect(url);
     LOS.gallery?.markCurrent();
     LOS.images.prefetch(LOS.images.thumbUrl(rec.title, LOS.config.THUMB_W.modal)); // open-big is one key away
-    if (opts.preview) LOS.viewer.showPreview({ url: rec.url, title: rec.title });
+    // Designs with a photo inspector show the selected photo there; the
+    // preview box is then for hovering only.
+    if (opts.preview && !LOS.ui.def()?.noPinnedPreview) LOS.viewer.showPreview({ url: rec.url, title: rec.title });
+    LOS.bus.emit("select:changed", url);
     if (opts.scroll) {
       $trayItems.querySelectorAll(".titem").forEach((item) => {
         if (item.getAttribute("data-url") === url) item.scrollIntoView({ block: "nearest" });
@@ -112,6 +119,44 @@
     markSelectedTrayItem();
     LOS.viewer.hidePreview();
     LOS.locate.update();
+    LOS.bus.emit("select:changed", null);
+  }
+
+  /** N / ⇧N: the next (previous) photo in the list, as shown, that still
+      misses a camera or a subject location. */
+  function todoNav(dir) {
+    if (!isOpen()) { LOS.status.set("Open a photo list first", false); return false; }
+    const vis = [...$trayItems.querySelectorAll(".titem")].map((el) => el.getAttribute("data-url"));
+    if (!vis.length) return false;
+    const needs = (u) => { const r = LOS.store.get(u); return r && (!r.cam || !r.obj); };
+    let i = vis.indexOf(selectedUrl);
+    if (i === -1 && lastSelectedUrl) i = vis.indexOf(lastSelectedUrl);
+    for (let k = 1; k <= vis.length; k++) {
+      const j = i + dir * k;
+      if (j < 0 || j >= vis.length) break;
+      if (needs(vis[j])) { selectPhoto(vis[j], { scroll: true, preview: true }); return true; }
+    }
+    // Wrap around once.
+    const order = dir > 0 ? vis : vis.slice().reverse();
+    const first = order.find(needs);
+    if (first && first !== selectedUrl) { selectPhoto(first, { scroll: true, preview: true }); return true; }
+    LOS.status.set(first ? "This is the only photo left that needs a location" : "Every photo in the list has a camera and a subject ✓", false);
+    return false;
+  }
+
+  /** How far the list is: photos with both locations out of all (hidden ones
+      and the hidden view don't count). */
+  function progress() {
+    let total = 0, complete = 0, half = 0;
+    for (const u of trayUrls) {
+      if (hiddenSet.has(u)) continue;
+      const r = LOS.store.get(u);
+      if (!r) continue;
+      total++;
+      if (r.cam && r.obj) complete++;
+      else if (r.cam || r.obj) half++;
+    }
+    return { total, complete, half, todo: total - complete };
   }
 
   /** The list rows currently shown: hidden photos are filtered out (or, in
@@ -163,7 +208,7 @@
   // ---- Hidden photos (list only — the map markers stay) ------------------------------
   function hidePhoto(url) {
     hiddenSet.add(url);
-    if (selectedUrl === url) { selectedUrl = null; LOS.viewer.hidePreview(); }
+    if (selectedUrl === url) { selectedUrl = null; LOS.viewer.hidePreview(); LOS.locate.update(); LOS.bus.emit("select:changed", null); }
     renderTray();
     LOS.persist.saveDebounced();
   }
@@ -188,13 +233,13 @@
       const has = !!pos;
       const cls = `lb lb-${kind} ${has ? "has" : "miss"}${has && dirty(pos, orig) ? " edited" : ""}`;
       const name = kind === "camera" ? "Camera" : "Subject";
-      const key = kind === "camera" ? "C" : "O";
+      const key = kind === "camera" ? "Q" : "E";
       const tip = has
         ? `${name} location set${dirty(pos, orig) ? " (unsaved)" : ""} — click to move it (${key})`
         : `No ${name.toLowerCase()} location — click, then click the map to place it (${key})`;
       return `<button class="${cls}" data-act="${kind}" title="${tip}">` +
-        `<span class="lb-ico">${kind === "camera" ? "📷" : "◎"}</span>` +
-        `<span class="lb-txt">${name}</span><span class="lb-st">${has ? "✓" : "＋"}</span></button>`;
+        `<span class="lb-ico">${LOS.ui.icon(kind === "camera" ? "camera" : "subject")}</span>` +
+        `<span class="lb-txt">${name}</span><span class="lb-st">${LOS.ui.icon(has ? "check" : "plus")}</span></button>`;
     };
     return one("camera", rec.cam, rec.origCam) + one("object", rec.obj, rec.origObj);
   }
@@ -219,11 +264,11 @@
       if (!r.obj) counts.objMiss++;
       if ((!r.cam || !r.obj) && LOS.geoneed.isNotNeeded(r.title)) counts.nn++;
     }
-    return `<div class="fl-row"><span class="fl-k">📷</span>` +
+    return `<div class="fl-row"><span class="fl-k">${LOS.ui.icon("camera")}</span>` +
         seg("cam", "any", "All", "Any camera location") +
         seg("cam", "has", "✓ Has", "Only photos WITH a camera location") +
         seg("cam", "missing", `✗ Missing <i>${counts.camMiss}</i>`, "Only photos WITHOUT a camera location") +
-      `</div><div class="fl-row"><span class="fl-k">◎</span>` +
+      `</div><div class="fl-row"><span class="fl-k">${LOS.ui.icon("subject")}</span>` +
         seg("obj", "any", "All", "Any subject location") +
         seg("obj", "has", "✓ Has", "Only photos WITH a subject location") +
         seg("obj", "missing", `✗ Missing <i>${counts.objMiss}</i>`, "Only photos WITHOUT a subject location") +
@@ -259,8 +304,8 @@
       const rec = LOS.store.get(u);
       if (!rec) continue;
       const act = showHidden
-        ? '<button class="thide" data-act="unhide" title="Restore to the list">↩</button>'
-        : '<button class="thide" data-act="hide" title="Hide from the list (right-click a row does too)">✕</button>';
+        ? `<button class="thide" data-act="unhide" title="Restore to the list">${LOS.ui.icon("restore")}</button>`
+        : `<button class="thide" data-act="hide" title="Hide from the list (right-click a row does too)">${LOS.ui.icon("hide")}</button>`;
       const thumb = LOS.images.thumbUrl(rec.title, LOS.config.THUMB_W.tray);
       const fallback = LOS.images.filePathUrl(rec.title, LOS.config.THUMB_W.tray);
       const state = rec.cam && rec.obj ? "full" : (rec.cam || rec.obj ? "half" : "none");
@@ -278,6 +323,7 @@
         ? "No photos match the filter."
         : "No photos in the list — select an area on the map or add a category above.")}</div>`;
     observeTrayImages();
+    LOS.bus.emit("tray:changed");
   }
 
   /** Estimates arrive in batches: refresh the tags + counts in place; only
@@ -323,6 +369,7 @@
       item.classList.remove("st-full", "st-half", "st-none");
       item.classList.add(`st-${rec.cam && rec.obj ? "full" : (rec.cam || rec.obj ? "half" : "none")}`);
     });
+    LOS.bus.emit("tray:changed");
   }
 
   // ---- Events ------------------------------------------------------------------------
@@ -416,12 +463,14 @@
       if (!item) return;
       const rec = LOS.store.get(item.getAttribute("data-url"));
       if (!rec) return;
+      if (!LOS.prefs.get("hoverPreview")) return; // hover preview switched off
       LOS.mapView.hoverFromList(rec);
       LOS.viewer.showPreview({ url: rec.url, title: rec.title });
     });
     $trayItems.addEventListener("mouseout", (e) => {
       const item = e.target.closest(".titem");
       if (item && !item.contains(e.relatedTarget)) {
+        if (!LOS.prefs.get("hoverPreview")) return;
         LOS.mapView.endListHover(); // dimming is hover-only — always ends with the hover
         LOS.viewer.hidePreview();
         LOS.viewer.restoreSelectedPreview();
@@ -441,7 +490,10 @@
     isHidden: (url) => hiddenSet.has(url),
     hiddenList: () => [...hiddenSet],
     hidePhoto, unhidePhoto,
-    selectPhoto, setSelected, deselectPhoto, trayNav,
+    selectPhoto, setSelected, deselectPhoto, trayNav, todoNav, progress,
+    restoreAllHidden,
+    visibleUrls: () => visibleTrayUrls(),
+    lastSelected: () => lastSelectedUrl,
     getSelectedUrl: () => selectedUrl,
     refreshMeta, renderTray,
     listUrls: () => trayUrls.slice(),

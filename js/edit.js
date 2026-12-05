@@ -50,6 +50,7 @@
     if (LOS.select.isActive()) LOS.select.exit();
     LOS.ctxmenu.hide();
     LOS.status.set("Edit mode — drag a camera or subject point to move it · click still opens", false);
+    LOS.bus.emit("edit:mode", true);
     updateEditUI();
   }
   function exitEditMode() {
@@ -61,15 +62,16 @@
     LOS.status.set(editPtr
       ? `${U.plural(editPtr, "unsaved edit")} — remember to save`
       : "Edit mode off", false);
+    LOS.bus.emit("edit:mode", false);
     updateEditUI();
   }
 
   // ---- Drag lifecycle -------------------------------------------------------------------
   /** Mousedown on the cameras/objects layer hijacks the gesture from the map
       pan; a <3px move still counts as a click. */
-  function onLayerMouseDown(e, kind) {
+  function onLayerMouseDown(e, kind, feature) {
     if (!editMode || LOS.select.isActive() || placing || drag) return;
-    const f = e.features && e.features[0];
+    const f = feature || (e.features && e.features[0]);
     const rec = f && LOS.store.get(f.properties.url);
     if (!rec) return;
     const cur = kind === "camera" ? rec.cam : rec.obj;
@@ -105,7 +107,7 @@
     justDragged = true;   // swallow the click this mouseup fires
     setTimeout(() => { justDragged = false; }, 0);
     const to = (d.kind === "camera" ? d.rec.cam : d.rec.obj).slice();
-    recordEdit({ url: d.rec.url, title: d.rec.title, kind: d.kind, from: d.from, to });
+    recordEdit({ url: d.rec.url, title: d.rec.title, kind: d.kind, from: d.from, to }, { how: "drag", wasComplete: true });
   }
 
   function setPos(rec, kind, pos) {
@@ -130,13 +132,16 @@
     LOS.mapView.clearHover();
     map().getCanvas().style.cursor = "crosshair";
     const exists = kind === "camera" ? rec.cam : rec.obj;
-    LOS.status.set(`Click the map to ${exists ? "move" : "place"} the ${kind === "camera" ? "camera" : "subject"} location · Esc to cancel`, false);
+    const text = `${LOS.ui.isPhone() ? "Move the map under the cross, then tap the map" : "Click the map"} to ${exists ? "move" : "place"} the ${kind === "camera" ? "camera" : "subject"} location`;
+    LOS.status.set(`${text} · Esc to cancel`, false);
+    LOS.bus.emit("placing", { on: true, kind, url, text });
   }
 
   function cancelPlacing() {
     placing = null;
     map().getCanvas().style.cursor = "";
     LOS.status.set("Placement cancelled", false);
+    LOS.bus.emit("placing", { on: false, placed: false });
     LOS.gallery?.onPlacingDone(false);
   }
 
@@ -148,9 +153,11 @@
     if (!rec) return;
     const prev = p.kind === "camera" ? rec.cam : rec.obj; // null = the location is new
     const from = prev ? prev.slice() : null;
+    const wasComplete = !!(rec.cam && rec.obj);
     const pos = [lngLat.lng, lngLat.lat];
     setPos(rec, p.kind, pos);
-    recordEdit({ url: rec.url, title: rec.title, kind: p.kind, from, to: pos.slice() });
+    LOS.bus.emit("placing", { on: false, placed: true });
+    recordEdit({ url: rec.url, title: rec.title, kind: p.kind, from, to: pos.slice() }, { how: "place", wasComplete });
     LOS.status.set(`${from ? "Moved" : "Added"} ${p.kind === "camera" ? "camera" : "subject"} location — remember to save`, false);
     LOS.gallery?.onPlacingDone(true);
   }
@@ -161,6 +168,25 @@
     if (justDragged) { justDragged = false; return true; }
     if (placing) { finishPlacing(e.lngLat); return true; }
     return false;
+  }
+
+  /** Place the pending point at a given position (the phone crosshair and the
+      hold-and-swipe gesture use this instead of a map click). */
+  function placeAt(lngLat) {
+    if (!placing) return false;
+    finishPlacing(lngLat);
+    return true;
+  }
+
+  /** One step: place `kind` for the selected photo at `lngLat` (phones). */
+  function placeSelectedAt(kind, lngLat) {
+    const url = LOS.tray.getSelectedUrl();
+    if (!url) {
+      LOS.status.set("Select a photo first", false);
+      return false;
+    }
+    startPlacing(url, kind);
+    return placeAt(lngLat);
   }
 
   /** C/O/Q/E place a location for the selected photo (startPlacing auto-enters
@@ -184,14 +210,21 @@
     LOS.gallery?.refresh(); // its 📷 / ◎ badges follow undo / redo
   }
 
-  function recordEdit(e) {
+  function recordEdit(e, meta = {}) {
     edits.length = editPtr; // a fresh edit clears the redo tail
     edits.push(e);
     editPtr++;
-    if (editPtr === 1) $editList.classList.add("show");
+    // Whether the edit list opens by itself is the design's call (it no
+    // longer does in Classic: it was in the way and rarely needed).
+    if (editPtr === 1) LOS.ui.policy("editFirst");
     LOS.autosave?.touch(e.url); // every edit restarts this photo's cooldown
     renderOverlay();
     updateEditUI();
+    const rec = LOS.store.get(e.url);
+    LOS.bus.emit("edit:placed", {
+      url: e.url, kind: e.kind, from: e.from, to: e.to, how: meta.how || "place",
+      wasComplete: !!meta.wasComplete, nowComplete: !!(rec && rec.cam && rec.obj),
+    });
   }
 
   function undo() {
@@ -335,8 +368,9 @@
     $edgeArrow.querySelector(".ea-dist").textContent =
       U.fmtDist(U.distance(c.lng, c.lat, arrowTarget[0], arrowTarget[1]));
     $edgeArrow.querySelector(".ea-glyph").style.transform = `rotate(${ang}rad)`;
-    $edgeArrow.style.left = `${x}px`;
-    $edgeArrow.style.top = `${y}px`;
+    const box = $map.getBoundingClientRect(); // the map may be docked, not full-screen
+    $edgeArrow.style.left = `${box.left + x}px`;
+    $edgeArrow.style.top = `${box.top + y}px`;
     $edgeArrow.style.transform = "translate(-50%,-50%)";
     $edgeArrow.style.display = "flex";
   }
@@ -347,7 +381,6 @@
     const n = editPtr;
     $editbar.classList.toggle("show", editMode || edits.length > 0 || !!LOS.savelog?.count());
     $editToggle.classList.toggle("active", editMode);
-    document.getElementById("edit-btn")?.classList.toggle("active", editMode);
     $editCount.textContent = U.plural(n, "edit");
     updateRemind();
     $editUndo.disabled = !n;
@@ -385,6 +418,7 @@
 
     renderEditList();
     LOS.tray.refreshMeta(); // placements / undo / redo / saves change the tray badges
+    LOS.bus.emit("edit:changed", { edits: n, dirty: dirtyN });
   }
 
   /** "unsaved — click Save", or the autosave countdown when that's on. */
@@ -422,14 +456,25 @@
     $editItems.innerHTML = html;
   }
 
+  // ---- The edit list is closed until asked for --------------------------------------------
+  const isListShown = () => $editList.classList.contains("show");
+  function showList() { $editList.classList.add("show"); LOS.bus.emit("edit:list", true); }
+  function hideList() {
+    if (!isListShown()) return;
+    $editList.classList.remove("show");
+    hiIndex = -1;
+    clearHighlight();
+    LOS.bus.emit("edit:list", false);
+  }
+  function toggleList() { if (isListShown()) hideList(); else showList(); }
+
   // ---- Wiring ----------------------------------------------------------------------------
   function init() {
     $editToggle.addEventListener("click", toggleEditMode);
     $editUndo.addEventListener("click", undo);
     $editRedo.addEventListener("click", redo);
-    document.getElementById("edit-btn").addEventListener("click", toggleEditMode);
-    document.getElementById("edit-list-btn").addEventListener("click", () => $editList.classList.toggle("show"));
-    document.getElementById("editlist-close").addEventListener("click", () => $editList.classList.remove("show"));
+    document.getElementById("edit-list-btn").addEventListener("click", toggleList);
+    document.getElementById("editlist-close").addEventListener("click", hideList);
 
     // "View mode": the original→new overlay can be toggled on/off independently.
     document.getElementById("edit-show").addEventListener("change", (e) => {
@@ -478,11 +523,18 @@
     onLayerMouseDown, onMapMouseMove, onMapClick, endDrag,
     isDragging: () => !!drag,
     // placing
-    startPlacing, cancelPlacing, placeSelected,
+    startPlacing, cancelPlacing, placeSelected, placeAt, placeSelectedAt,
     isPlacing: () => !!placing,
+    placingKind: () => (placing ? placing.kind : null),
     // undo/redo
     undo, redo, removeEdit, dropEditsFor, dropEdits, editsFor,
     editCount: () => edits.length,
+    appliedCount: () => editPtr,
+    canUndo: () => editPtr > 0,
+    canRedo: () => editPtr < edits.length,
+    appliedEdits: () => edits.slice(0, editPtr),
+    // the edit list
+    showList, hideList, toggleList, isListShown,
     // overlay + UI
     renderOverlay, updateEditUI, updateRemind,
     isOverlayShown: () => showEdits,

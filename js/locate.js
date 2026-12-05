@@ -67,21 +67,23 @@
     const target = pts[0];
     const $map = map().getContainer();
     const W = $map.clientWidth, H = $map.clientHeight, M = 34;
+    const box = $map.getBoundingClientRect(); // the map may be docked, not full-screen
+    const I = LOS.ui.insets();
     let p;
     try { p = map().project(target); } catch { $arrow.style.display = "none"; return; }
     if (!p || !isFinite(p.x) || !isFinite(p.y) || Math.abs(p.x) > 1e5 || Math.abs(p.y) > 1e5) {
       $arrow.style.display = "none"; return;
     }
     if (pts.some((pt) => onScreen(pt, 0))) { $arrow.style.display = "none"; return; }
-    // Keep clear of the photo list on the right.
-    const right = document.body.classList.contains("tray-open") ? W - 330 : W - M;
-    const x = U.clamp(p.x, M, Math.max(M, right)), y = U.clamp(p.y, M + 40, H - M);
+    // Keep clear of whatever the design has put over the map's edges.
+    const x = U.clamp(p.x, M + I.left, Math.max(M + I.left, W - M - I.right));
+    const y = U.clamp(p.y, M + Math.max(40, I.top), Math.max(M + 40, H - M - I.bottom));
     const ang = Math.atan2(p.y - y, p.x - x);
     const c = map().getCenter();
     $arrow.querySelector(".sa-dist").textContent = U.fmtDist(U.distance(c.lng, c.lat, target[0], target[1]));
     $arrow.querySelector(".sa-glyph").style.transform = `rotate(${ang}rad)`;
-    $arrow.style.left = `${x}px`;
-    $arrow.style.top = `${y}px`;
+    $arrow.style.left = `${box.left + x}px`;
+    $arrow.style.top = `${box.top + y}px`;
     $arrow.style.display = "flex";
   }
 
@@ -93,11 +95,13 @@
     const pts = pointsOf(rec);
     if (!pts.length) { LOS.status.set("This photo has no location yet — press C or O to place one", false); return false; }
     if (LOS.viewer.isModalOpen()) LOS.viewer.closeModal();
-    const padRight = document.body.classList.contains("tray-open") ? 340 : 80;
+    const I = LOS.ui.insets();
+    const small = map().getContainer().clientWidth < 600; // phones: less padding
+    const pad = small ? 40 : 80;
     if (pts.length === 2) {
       const b = new mapboxgl.LngLatBounds(pts[0], pts[0]).extend(pts[1]);
       // Keep the user's 3D view (fitBounds would reset bearing + pitch to 0).
-      map().fitBounds(b, { padding: { top: 100, bottom: 100, left: 80, right: padRight }, maxZoom: 18, duration: 700, bearing: map().getBearing(), pitch: map().getPitch() });
+      map().fitBounds(b, { padding: { top: pad + 20 + I.top, bottom: pad + 20 + I.bottom, left: pad + I.left, right: pad + I.right }, maxZoom: 18, duration: 700, bearing: map().getBearing(), pitch: map().getPitch() });
     } else {
       map().easeTo({ center: pts[0], zoom: Math.max(map().getZoom(), 16), duration: 700 });
     }
@@ -134,6 +138,7 @@
       else el.classList.toggle("on", LOS.settings.follow);
     });
     LOS.persist.saveDebounced();
+    LOS.ui.sync();
     LOS.status.set(LOS.settings.follow ? "The map now follows the selected photo" : "The map no longer follows the selection", false);
   }
 

@@ -87,7 +87,8 @@ async function page(browser, opts = {}) {
   }
   p._errors = [];
   p._blocked = [];
-  p.on("pageerror", (e) => p._errors.push(`pageerror: ${e.message}`));
+  // Printed at once too, so the output shows where in a run it happened.
+  p.on("pageerror", (e) => { p._errors.push(`pageerror: ${e.message}`); console.log(`  [pageerror] ${String(e.message).split("\n")[0].slice(0, 160)}`); });
   p.on("console", (m) => {
     if (m.type() !== "error") return;
     const t = m.text();

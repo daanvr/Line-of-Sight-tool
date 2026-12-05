@@ -206,7 +206,19 @@
   }
 
   // ---- Mount ----------------------------------------------------------------------------------------
+  /** On a phone: the shared phone layout (js/phone.js), the Modern way:
+      gestures first. Hold on the map and swipe to place, a joystick and a
+      zoom bar under the thumbs, and as few buttons as possible. */
+  function mountPhone(ctx) {
+    LOS.phone.mount(ctx, {
+      id: "modern",
+      tabLabels: false,
+      defaults: { cross: false, hold: true, joy: true, zoombar: true },
+    });
+  }
+
   function mount(ctx) {
+    if (LOS.ui.isPhone()) { mountPhone(ctx); return; }
     const body = document.body;
     const S = LOS.panel.sections;
     const map = LOS.mapView.map;
@@ -362,9 +374,6 @@
       else if (e.key === "Enter") { e.preventDefault(); palRun(palAt); }
     });
 
-    // On a narrow screen the docks start closed (the phone layout proper is
-    // its own layer; this keeps the map usable until then).
-    if (LOS.ui.isPhone() && st().phoneInit !== true) setSt({ queue: false, insp: false, phoneInit: true });
     ctx.on(window, "resize", U.debounce(applyDocks, 150));
     applyDocks();
     refresh();
@@ -406,6 +415,16 @@
         ["K", "Inspector (the selected photo) open / closed."],
         ["⌘K", "Command palette: type to run anything; it shows the key too. Also the / key."],
       ]],
+    ],
+    introPhone: [
+      ["Modern, on a phone",
+        "The photo you work on is on top, the map below. This design works with gestures: few buttons, fast once you know them."],
+      ["Hold, then swipe",
+        "Press and hold the spot on the map. A pin appears: swipe <b>left</b> and it becomes the <b>camera</b>, <b>right</b> and it becomes the <b>subject</b>. Let go in the middle to cancel."],
+      ["Joystick and zoom bar",
+        "Drag the round pad to move the map; tap it to zoom in a step (the fourth tap zooms back out). Slide the bar on the right edge to zoom freely."],
+      ["Photos and the rest",
+        "Swipe the photo for the next one. The tabs: map, photo, list, gallery, more. Under <b>More</b> you can switch on a crosshair with two buttons instead."],
     ],
     intro: [
       ["A workbench",

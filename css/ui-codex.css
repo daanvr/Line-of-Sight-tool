@@ -454,11 +454,52 @@ html[data-ui="codex"] #toasts { display: none; }
   #cx-head #cx-account .cx-lbl { display: inline; }
 }
 
-/* Until the phone layout exists: map on top, sidebar below. */
-html[data-ui="codex"][data-form="phone"] #cx-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46%) minmax(0, 54%); }
-html[data-ui="codex"][data-form="phone"] #cx-main { grid-row: 1; }
-html[data-ui="codex"][data-form="phone"] #cx-side { grid-row: 2; border-right: 0; border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
-html[data-ui="codex"][data-form="phone"] .cx-search, html[data-ui="codex"][data-form="phone"] .cx-dlabel { display: none; }
-html[data-ui="codex"][data-form="phone"] #cx-head { gap: 8px; padding: 0 8px; height: 48px; }
-html[data-ui="codex"][data-form="phone"] .cx-hright { margin-left: auto; }
-html[data-ui="codex"][data-form="phone"] #cx-foot { display: none; }
+/* ====================================================================
+   Codex on a phone (js/phone.js): light, labelled, 44 px buttons. The
+   photo has its caption under it, the buttons are two labelled rows, and
+   Publish goes through the same review.
+   ==================================================================== */
+html[data-ui="codex"][data-form="phone"] #ph-app { font-size: var(--font-size-small, .875rem); line-height: var(--line-height-small, 1.375rem); }
+html[data-ui="codex"][data-form="phone"] #ph-head { height: 44px; background: var(--background-color-base, #fff); border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); }
+html[data-ui="codex"][data-form="phone"] #ph-head b { font-family: var(--font-family-serif, 'Linux Libertine', Georgia, serif); font-weight: 400; font-size: 1.375rem; }
+html[data-ui="codex"][data-form="phone"] #ph-strip { display: flex; flex-direction: column; height: clamp(170px, 31vh, 290px); background: var(--background-color-base, #fff); border-bottom: 1px solid var(--border-color-subtle, #c8ccd1); }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-photo { flex: 1; min-height: 0; height: auto; background: #101418; }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-info { position: static; flex: none; padding: 6px 12px 8px; background: none; color: var(--color-base, #202122); gap: 4px; }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-title { font-size: var(--font-size-small, .875rem); font-weight: 700; }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-sub { font-size: var(--font-size-x-small, .75rem); color: var(--color-subtle, #54595d); }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-nav { margin-top: -52px; background: rgba(255, 255, 255, .92); color: var(--color-base, #202122); border: 1px solid var(--border-color-base, #a2a9b1); border-radius: 2px; width: 36px; height: 44px; }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-nav.prev { left: 8px; }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-nav.next { right: 8px; }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-none { color: var(--color-subtle, #54595d); background: var(--background-color-neutral-subtle, #f8f9fa); }
+html[data-ui="codex"][data-form="phone"] #ph-strip .ph-none b { color: var(--color-base, #202122); font-size: var(--font-size-medium, 1rem); }
+html[data-ui="codex"][data-form="phone"] .ph-st { border-radius: 9999px; border: 1px solid var(--border-color-subtle, #c8ccd1); background: var(--background-color-interactive-subtle, #f8f9fa); color: var(--color-base, #202122); }
+html[data-ui="codex"][data-form="phone"] .ph-st.has { background: var(--background-color-success-subtle, #dff2eb); border-color: var(--border-color-success, #099979); }
+html[data-ui="codex"][data-form="phone"] .ph-st.miss { background: var(--background-color-warning-subtle, #fdf2d5); border-color: var(--border-color-warning, #ab7f2a); }
+html[data-ui="codex"][data-form="phone"] .ph-st.edited { background: var(--background-color-progressive-subtle, #f1f4fd); border-color: var(--border-color-progressive, #36c); }
+html[data-ui="codex"][data-form="phone"] .ph-st .cdx-icon { color: inherit; }
+html[data-ui="codex"][data-form="phone"] #ph-act { flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--background-color-base, #fff); border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
+html[data-ui="codex"][data-form="phone"] #ph-act .ph-place { flex: 1 1 40%; }
+html[data-ui="codex"][data-form="phone"] #ph-act .ph-undo { order: 3; flex: 1 1 30%; }
+html[data-ui="codex"][data-form="phone"] #ph-act .ph-save { order: 4; flex: 2 1 55%; }
+html[data-ui="codex"][data-form="phone"] #ph-act .ph-place.cam, html[data-ui="codex"][data-form="phone"] #ph-act .ph-place.obj { border-color: var(--border-color-interactive, #72777d); }
+html[data-ui="codex"][data-form="phone"] .ph-b { min-height: 44px; max-width: none; border-radius: var(--border-radius-base, 2px); font-size: var(--font-size-medium, 1rem); }
+html[data-ui="codex"][data-form="phone"] #ph-save.has { background: var(--background-color-progressive, #36c); color: #fff; }
+html[data-ui="codex"][data-form="phone"] #ph-save[data-n]:not([data-n=""])::after { background: #fff; color: var(--color-progressive, #36c); }
+html[data-ui="codex"][data-form="phone"] #ph-tabs { background: var(--background-color-base, #fff); border-top: 1px solid var(--border-color-subtle, #c8ccd1); }
+html[data-ui="codex"][data-form="phone"] .ph-tab { font-size: var(--font-size-x-small, .75rem); font-weight: 700; color: var(--color-subtle, #54595d); }
+html[data-ui="codex"][data-form="phone"] .ph-tab.active { color: var(--color-progressive, #36c); }
+html[data-ui="codex"][data-form="phone"] .ph-tab .cdx-icon { color: inherit; }
+html[data-ui="codex"][data-form="phone"] .ph-screen { background: var(--background-color-base, #fff); }
+html[data-ui="codex"][data-form="phone"] .ph-sec h3 { font-size: var(--font-size-small, .875rem); text-transform: none; letter-spacing: 0; color: var(--color-base, #202122); }
+html[data-ui="codex"][data-form="phone"] .ph-mhead b { font-family: var(--font-family-serif, 'Linux Libertine', Georgia, serif); font-weight: 400; font-size: 1.375rem; }
+html[data-ui="codex"][data-form="phone"] .ph-row .ph-rt b { font-size: var(--font-size-medium, 1rem); font-weight: 400; }
+html[data-ui="codex"][data-form="phone"] .ph-sw { border-color: var(--border-color-interactive, #72777d); background: var(--background-color-interactive-subtle, #f8f9fa); }
+html[data-ui="codex"][data-form="phone"] .ph-sw::after { background: var(--color-subtle, #54595d); }
+html[data-ui="codex"][data-form="phone"] .ph-sw:checked { background: var(--background-color-progressive, #36c); border-color: var(--border-color-progressive, #36c); }
+html[data-ui="codex"][data-form="phone"] .ph-sw:checked::after { background: #fff; }
+html[data-ui="codex"][data-form="phone"] #ph-level, html[data-ui="codex"][data-form="phone"] #ph-fly, html[data-ui="codex"][data-form="phone"] #ph-zoom,
+html[data-ui="codex"][data-form="phone"] #ph-joy { background: var(--background-color-base, #fff); border-color: var(--border-color-base, #a2a9b1); }
+html[data-ui="codex"][data-form="phone"] #ph-zoom { border-radius: 2px; }
+html[data-ui="codex"][data-form="phone"] #ph-banner { border-left-color: var(--color-progressive, #36c); }
+html[data-ui="codex"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 12px 24px; }
+html[data-ui="codex"][data-form="phone"] #tray .thead { padding: 8px 12px 4px; }

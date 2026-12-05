@@ -329,14 +329,36 @@ html[data-ui="modern"] #toasts { bottom: 40px; }
 html[data-ui="modern"] .toast { border-radius: 8px; }
 html[data-ui="modern"] .pbtn { box-shadow: none; }
 
-/* Until the phone layout exists: on a narrow screen the docks lie over the map. */
-html[data-ui="modern"][data-form="phone"] #mo-queue,
-html[data-ui="modern"][data-form="phone"] #mo-insp { position: absolute; z-index: 13; top: 0; bottom: 0; width: min(320px, 86vw); box-shadow: var(--shadow); }
-html[data-ui="modern"][data-form="phone"] #mo-queue { left: var(--mo-rail); }
-html[data-ui="modern"][data-form="phone"] #mo-insp { right: 0; }
-html[data-ui="modern"][data-form="phone"] #mo-top .mo-status { display: none; }
+
 
 html[data-ui="modern"] #tray .thead .thbtns button svg.ic, html[data-ui="modern"] #editbar .ico svg.ic { width: 16px; height: 16px; }
 html[data-ui="modern"] #editbar .ico { display: inline-grid; place-items: center; padding: 0; }
 html[data-ui="modern"] #editbar #edit-toggle { display: none; }
 html[data-ui="modern"] #tray .thead .thbtns button.active { color: var(--accent); }
+
+/* ====================================================================
+   Modern on a phone (js/phone.js): flat and docked; gestures first, so
+   there are no place buttons: undo and save float in the thumb zone.
+   ==================================================================== */
+html[data-ui="modern"][data-form="phone"] #ph-strip { border-bottom: 1px solid var(--panel-border); }
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-act {
+  position: absolute; z-index: 6; right: 8px; bottom: 34px; padding: 0; gap: 8px; flex-direction: column;
+  background: none; border: 0;
+}
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-act .ph-b {
+  width: 48px; height: 48px; padding: 0; border-radius: 50%; background: var(--surface-solid); box-shadow: var(--shadow);
+}
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-act .ph-b .ph-l { display: none; }
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-save.has { background: var(--accent); }
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-save::after { position: absolute; top: -4px; right: -4px; }
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-fly { right: 64px; border-radius: 50%; width: 48px; height: 48px; }
+html[data-ui="modern"][data-form="phone"] #ph-app:not(.w-cross) #ph-zoom { bottom: calc(var(--ph-band-bottom) + 152px); }
+html[data-ui="modern"][data-form="phone"] #ph-tabs { height: calc(48px + var(--ph-safe)); }
+html[data-ui="modern"][data-form="phone"] { --ph-tabs: 48px; }
+html[data-ui="modern"][data-form="phone"] .ph-tab svg.ic { width: 22px; height: 22px; }
+html[data-ui="modern"][data-form="phone"] #ph-level, html[data-ui="modern"][data-form="phone"] #ph-fly { border-radius: 10px; }
+html[data-ui="modern"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 14px 20px; gap: 12px; }
+html[data-ui="modern"][data-form="phone"] .insp-title { font-size: 15px; }
+html[data-ui="modern"][data-form="phone"] .insp-btn { font-size: 13px; padding: 0 12px; }
+html[data-ui="modern"][data-form="phone"] .insp-loc .il-txt b { font-size: 14px; }
+html[data-ui="modern"][data-form="phone"] .insp-loc .il-txt i { font-size: 12px; }

@@ -275,8 +275,106 @@
     setTimeout(() => el.remove(), ms + 300);
   }
 
+  /** What Codex needs on a desktop and on a phone alike: its words, the
+      review dialog and the toasts. */
+  function mountCommon(ctx) {
+    const body = document.body;
+    // The shared edit bar says "save"; this design says "publish" everywhere.
+    const WORDS = [
+      [/^unsaved — click Save$/, "not published yet: choose Publish"],
+      [/^saving…$/, "publishing…"],
+      [/^autosave in (\d+) s$/, "published automatically in $1 s"],
+      [/^Saving needs a Wikimedia account sign-in$/, "Publishing needs a Wikimedia account: you sign in when you publish."],
+      [/^Saving failed — will retry$/, "Publishing failed. It is tried again."],
+      // …and the status line.
+      [/ — remember to save$/, ": not published yet"],
+      [/click Save (once )?to sign in/, "choose Publish $1to sign in"],
+      [/use Save to retry/, "choose Publish to retry"],
+      [/see ⚠ failed for the coordinates/, "the Edits tab has the coordinates"],
+      [/Details & coordinates: ⚠ failed/, "The Edits tab has the details"],
+      [/^Autosave (is on|keeps failing|failed)/, "Automatic publishing $1"],
+      [/^Autosave: /, "Automatic publishing: "],
+      [/^Autosaved /, "Published automatically: "],
+      [/^Autosaving /, "Publishing automatically: "],
+      [/^Saving /, "Publishing "],
+      [/^Saved (\d+ photos?) \(wikitext \+ SDC\)/, "Published $1 to Wikimedia Commons"],
+    ];
+    const reword = (el) => {
+      let t = el.textContent;
+      WORDS.forEach(([re, to]) => { t = t.replace(re, to); });
+      if (el.getAttribute("data-cx-text") !== t) el.setAttribute("data-cx-text", t);
+    };
+    const said = [$("edit-remind"), $("edit-note"), $("status-text")];
+    const mo2 = new MutationObserver(() => said.forEach(reword));
+    said.forEach((el) => { reword(el); mo2.observe(el, { childList: true, characterData: true, subtree: true }); });
+    ctx.cleanup(() => { mo2.disconnect(); said.forEach((el) => el.removeAttribute("data-cx-text")); });
+
+    // ---- The review dialog (what Codex's Dialog component renders) ------------------------------
+    review = ctx.add(body, ctx.el(
+      '<div id="cx-review" class="cdx-dialog-backdrop cx-dialog">' +
+        '<div class="cdx-dialog cdx-dialog--dividers" role="dialog" aria-modal="true" aria-labelledby="cx-review-title">' +
+          '<header class="cdx-dialog__header cdx-dialog__header--default"><div class="cdx-dialog__header__title-group">' +
+            '<h2 id="cx-review-title" class="cdx-dialog__header__title">Review your changes</h2><p class="cdx-dialog__header__subtitle"></p></div>' +
+            button("Close", { weight: "quiet", icon: "close", iconOnly: true, cls: "cdx-dialog__header__close-button", attrs: 'data-cx="cancel"' }) +
+          "</header>" +
+          '<div class="cdx-dialog__body"><ul id="cx-review-list"></ul><div id="cx-review-note"></div>' +
+            '<div class="cdx-checkbox"><div class="cdx-checkbox__wrapper"><input id="cx-review-skip" class="cdx-checkbox__input" type="checkbox"><span class="cdx-checkbox__icon"></span>' +
+            '<div class="cdx-checkbox__label cdx-label"><label for="cx-review-skip" class="cdx-label__label"><span class="cdx-label__label__text">Don\'t show this review again</span></label>' +
+            '<span class="cdx-label__description">Publish then saves at once. You can switch the review back on in the menu.</span></div></div></div>' +
+          "</div>" +
+          '<footer class="cdx-dialog__footer cdx-dialog__footer--default"><div class="cdx-dialog__footer__actions">' +
+            button("Publish", { action: "progressive", weight: "primary", cls: "cdx-dialog__footer__primary-action", attrs: 'data-cx="publish"' }) +
+            button("Cancel", { cls: "cdx-dialog__footer__default-action", attrs: 'data-cx="cancel"' }) +
+          "</div></footer>" +
+        "</div>" +
+      "</div>"));
+    ctx.cleanup(() => { review = null; });
+    ctx.on(review, "mousedown", (e) => { if (e.target === review) closeReview(); });
+    ctx.on(review, "click", (e) => {
+      const b = e.target.closest("[data-cx]");
+      if (!b) return;
+      if (b.getAttribute("data-cx") === "publish") {
+        if (review.querySelector("#cx-review-skip").checked) LOS.prefs.set("reviewSkip", true);
+        closeReview();
+        LOS.save.saveEdits();
+      } else closeReview();
+    });
+
+    toasts = ctx.add(body, ctx.el('<div id="cx-toasts" class="cdx-toast-container" aria-live="polite"><div class="cdx-toast-container__stack"></div></div>'));
+    ctx.cleanup(() => { toasts = null; });
+  }
+
+  /** On a phone: the shared phone layout (js/phone.js), the Codex way: light,
+      everything labelled, 44 px buttons, and the review before publishing. */
+  function mountPhone(ctx) {
+    ensureCss(() => LOS.mapView.map?.resize());
+    const B = (label, o = {}) => {
+      const go = /\bgo\b/.test(o.cls || ""), save = /\bph-save\b/.test(o.cls || "");
+      return button(label, {
+        icon: o.icon, iconOnly: !label, title: o.title,
+        action: go || save ? "progressive" : "default", weight: go || save ? "primary" : "normal",
+        cls: `ph-b ${o.cls || ""}`,
+        attrs: `${o.cmd ? `data-cmd="${o.cmd}"` : ""}${o.arg ? ` data-arg="${o.arg}"` : ""}${o.attrs ? ` ${o.attrs}` : ""}`,
+      });
+    };
+    LOS.phone.mount(ctx, {
+      id: "codex",
+      head: "Line of Sight",
+      defaults: { cross: true, hold: false, joy: false, zoombar: true },
+      button: B,
+      actLabels: true, saveLabel: "Publish", editsTitle: "Unpublished changes",
+      moreSettings: '<label class="ph-row"><span class="ph-rt"><b>Publish without the review step</b></span><input type="checkbox" class="ph-sw" data-pref="reviewSkip"></label>',
+      key: (e) => (e.key === "Escape" ? closeReview() : !!(review && review.classList.contains("show"))),
+    });
+    mountCommon(ctx);
+    ctx.bus("save:done", (r) => {
+      if (r.saved && !r.failed && !r.auto) toast(`Published ${U.plural(r.saved, "photo")} to Wikimedia Commons`, { kind: "ok" });
+    });
+  }
+
   // ---- Mount ------------------------------------------------------------------------------------------
   function mount(ctx) {
+    if (LOS.ui.isPhone()) { mountPhone(ctx); return; }
     const body = document.body;
     const S = LOS.panel.sections;
     ensureCss(() => { applyLayout(); });
@@ -371,35 +469,6 @@
     const mo = new MutationObserver(() => { if ($("savefail").classList.contains("show")) showTab("edits"); });
     mo.observe($("savefail"), { attributes: true, attributeFilter: ["class"] });
     ctx.cleanup(() => mo.disconnect());
-    // The shared edit bar says "save"; this design says "publish" everywhere.
-    const WORDS = [
-      [/^unsaved — click Save$/, "not published yet: choose Publish"],
-      [/^saving…$/, "publishing…"],
-      [/^autosave in (\d+) s$/, "published automatically in $1 s"],
-      [/^Saving needs a Wikimedia account sign-in$/, "Publishing needs a Wikimedia account: you sign in when you publish."],
-      [/^Saving failed — will retry$/, "Publishing failed. It is tried again."],
-      // …and the status line.
-      [/ — remember to save$/, ": not published yet"],
-      [/click Save (once )?to sign in/, "choose Publish $1to sign in"],
-      [/use Save to retry/, "choose Publish to retry"],
-      [/see ⚠ failed for the coordinates/, "the Edits tab has the coordinates"],
-      [/Details & coordinates: ⚠ failed/, "The Edits tab has the details"],
-      [/^Autosave (is on|keeps failing|failed)/, "Automatic publishing $1"],
-      [/^Autosave: /, "Automatic publishing: "],
-      [/^Autosaved /, "Published automatically: "],
-      [/^Autosaving /, "Publishing automatically: "],
-      [/^Saving /, "Publishing "],
-      [/^Saved (\d+ photos?) \(wikitext \+ SDC\)/, "Published $1 to Wikimedia Commons"],
-    ];
-    const reword = (el) => {
-      let t = el.textContent;
-      WORDS.forEach(([re, to]) => { t = t.replace(re, to); });
-      if (el.getAttribute("data-cx-text") !== t) el.setAttribute("data-cx-text", t);
-    };
-    const said = [$("edit-remind"), $("edit-note"), $("status-text")];
-    const mo2 = new MutationObserver(() => said.forEach(reword));
-    said.forEach((el) => { reword(el); mo2.observe(el, { childList: true, characterData: true, subtree: true }); });
-    ctx.cleanup(() => { mo2.disconnect(); said.forEach((el) => el.removeAttribute("data-cx-text")); });
 
     // ---- Footer: status and the session chip ---------------------------------------------------------
     ctx.move($("status"), q(".cx-status"));
@@ -485,39 +554,8 @@
     ctx.bus("ui:sync", refresh);
     ctx.bus("edit:changed", () => LOS.ui.sync());
 
-    // ---- The review dialog (what Codex's Dialog component renders) ------------------------------
-    review = ctx.add(body, ctx.el(
-      '<div id="cx-review" class="cdx-dialog-backdrop cx-dialog">' +
-        '<div class="cdx-dialog cdx-dialog--dividers" role="dialog" aria-modal="true" aria-labelledby="cx-review-title">' +
-          '<header class="cdx-dialog__header cdx-dialog__header--default"><div class="cdx-dialog__header__title-group">' +
-            '<h2 id="cx-review-title" class="cdx-dialog__header__title">Review your changes</h2><p class="cdx-dialog__header__subtitle"></p></div>' +
-            button("Close", { weight: "quiet", icon: "close", iconOnly: true, cls: "cdx-dialog__header__close-button", attrs: 'data-cx="cancel"' }) +
-          "</header>" +
-          '<div class="cdx-dialog__body"><ul id="cx-review-list"></ul><div id="cx-review-note"></div>' +
-            '<div class="cdx-checkbox"><div class="cdx-checkbox__wrapper"><input id="cx-review-skip" class="cdx-checkbox__input" type="checkbox"><span class="cdx-checkbox__icon"></span>' +
-            '<div class="cdx-checkbox__label cdx-label"><label for="cx-review-skip" class="cdx-label__label"><span class="cdx-label__label__text">Don\'t show this review again</span></label>' +
-            '<span class="cdx-label__description">Publish then saves at once. You can switch the review back on in the menu.</span></div></div></div>' +
-          "</div>" +
-          '<footer class="cdx-dialog__footer cdx-dialog__footer--default"><div class="cdx-dialog__footer__actions">' +
-            button("Publish", { action: "progressive", weight: "primary", cls: "cdx-dialog__footer__primary-action", attrs: 'data-cx="publish"' }) +
-            button("Cancel", { cls: "cdx-dialog__footer__default-action", attrs: 'data-cx="cancel"' }) +
-          "</div></footer>" +
-        "</div>" +
-      "</div>"));
-    ctx.cleanup(() => { review = null; });
-    ctx.on(review, "mousedown", (e) => { if (e.target === review) closeReview(); });
-    ctx.on(review, "click", (e) => {
-      const b = e.target.closest("[data-cx]");
-      if (!b) return;
-      if (b.getAttribute("data-cx") === "publish") {
-        if (review.querySelector("#cx-review-skip").checked) LOS.prefs.set("reviewSkip", true);
-        closeReview();
-        LOS.save.saveEdits();
-      } else closeReview();
-    });
 
-    toasts = ctx.add(body, ctx.el('<div id="cx-toasts" class="cdx-toast-container" aria-live="polite"><div class="cdx-toast-container__stack"></div></div>'));
-    ctx.cleanup(() => { toasts = null; });
+    mountCommon(ctx);
 
     ctx.on(window, "resize", U.debounce(applyLayout, 150));
     showHint();
@@ -578,6 +616,16 @@
         ["T", "Next tab of the sidebar: List, Photo, Map, Edits (⇧T goes back)."],
         ["Esc", "Stops a tool or closes a dialog; it never empties the list."],
       ]],
+    ],
+    introPhone: [
+      ["The Codex design",
+        "Built with <b>Codex</b>, the design system of Wikimedia. The photo you work on is on top, the map below, and every button says what it does."],
+      ["Place with the cross",
+        "Move the map until the cross is on the spot, then choose <b>Camera here</b> or <b>Subject here</b>. Slide the bar on the right edge to zoom."],
+      ["Review, then publish",
+        "<b>Publish</b> lists every change before anything is saved to Commons."],
+      ["The other screens",
+        "<b>List</b> holds your photos, <b>Photo</b> shows one large, <b>Gallery</b> its related photos. Map settings, your changes and the other designs are under <b>More</b>."],
     ],
     intro: [
       ["The Codex design",

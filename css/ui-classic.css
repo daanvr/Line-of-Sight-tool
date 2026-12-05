@@ -141,7 +141,7 @@ html[data-ui="classic"][data-form="phone"] #ph-act {
   backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
 }
 html[data-ui="classic"][data-form="phone"] #ph-tabs { background: var(--panel); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
-html[data-ui="classic"][data-form="phone"] .ph-screen { background: var(--surface-solid); }
+html[data-ui="classic"][data-form="phone"] .ph-screen { background: #10191b; }
 html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.cam { background: rgba(255, 255, 255, .14); }
 html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.obj { background: rgba(255, 180, 84, .18); }
 html[data-ui="classic"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 14px 20px; gap: 12px; }

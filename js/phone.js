@@ -92,6 +92,7 @@
           '<div id="ph-navslot"></div>' +
           '<div id="ph-zoom" title="Slide to zoom"><b>+</b><i></i><b>−</b></div>' +
           '<div id="ph-joy" title="Drag to pan, tap to zoom"><i></i><em><u></u><u></u><u></u></em></div>' +
+          '<div id="ph-tip">Hold on the map, then swipe: ‹ camera · subject ›</div>' +
           '<div id="ph-hold" aria-hidden="true"><span class="l">' + I("camera") + '<b>Camera</b></span><i class="pin"></i><span class="r">' + I("subject") + "<b>Subject</b></span></div>" +
         "</div>" +
         '<div id="ph-act">' +
@@ -109,7 +110,8 @@
         '<div class="ph-sec"><h3>Find a place</h3><div class="ph-search"></div></div>' +
         '<div class="ph-sec"><h3>Add photos</h3><div class="ph-btnrow">' +
           B("Select an area", { cmd: "select.area", icon: "area" }) + B("Saved lists", { cmd: "lists.open", icon: "star" }) +
-          '</div><p class="ph-note">Or search a category at the top of the List screen.</p></div>' +
+          '</div><p class="ph-note">Or search a category at the top of the List screen.</p>' +
+          `<div class="ph-btnrow ph-clear">${B("Empty the list", { cmd: "list.clear", icon: "close" })}</div></div>` +
         '<div class="ph-sec"><h3>Map</h3>' +
           '<div class="ph-seg" role="group" aria-label="How much the map shows">' +
             LEVELS.map((l) => `<button type="button" data-cmd="clutter.set" data-arg="${l}">${I(l)}<span>${LEVEL_LABEL[l]}</span></button>`).join("") + "</div>" +
@@ -356,6 +358,8 @@
     let lastPointer = "mouse";
     ctx.on(document, "pointerdown", (e) => { lastPointer = e.pointerType || "mouse"; }, { capture: true });
     ctx.on($("tray-items"), "contextmenu", (e) => { if (lastPointer !== "mouse") { e.preventDefault(); e.stopPropagation(); } }, { capture: true });
+    // The × of the list empties it on a desktop; here it only puts the list away.
+    ctx.on($("tray-close"), "click", (e) => { e.stopPropagation(); e.preventDefault(); show("edit"); }, { capture: true });
     if (!LOS.tray.isOpen()) LOS.tray.addToTray([]);
 
     // ---- More ------------------------------------------------------------------------------
@@ -448,7 +452,7 @@
     policy: {
       photoClick(p) { LOS.tray.selectPhoto(p.url, { preview: false, scroll: true }); if (screen !== "edit") show("edit"); },
       escList() { return true; },
-      key() { return false; },
+      key(e) { return !!(opts && opts.key && opts.key(e)); },
       keyMeta() { return false; },
     },
   };

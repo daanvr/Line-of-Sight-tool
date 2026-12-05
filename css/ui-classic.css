@@ -105,3 +105,6 @@ html[data-ui="classic"] #coach { left: 284px; bottom: 28px; }
   html[data-ui="classic"] #cl-mapctl { top: 104px; }
   html[data-ui="classic"] #tray { top: 104px; }
 }
+
+/* An open list is a state, not a mode: mark its button quietly. */
+#cl-tools [data-cmd="list.open"].active { background: var(--panel); color: var(--text); border-color: var(--accent); }

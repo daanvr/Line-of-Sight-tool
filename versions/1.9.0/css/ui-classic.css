@@ -1,0 +1,159 @@
+/* Line of Sight tool — the Classic design: placement of the floating panels.
+   Colours and shapes come from the tokens in app.css (Classic IS the default
+   theme); this file only says where things go. See js/ui/classic.js. */
+
+/* ---------- Top left: title ---------- */
+html[data-ui="classic"] #cl-title {
+  position: absolute; top: 12px; left: 12px; z-index: 5;
+  padding: 9px 12px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  border-radius: var(--r-l); box-shadow: var(--shadow);
+  backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+}
+#cl-title .cl-t1 { display: flex; align-items: center; gap: 8px; font-size: 15px; letter-spacing: .2px; white-space: nowrap; }
+#cl-title .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--los); box-shadow: 0 0 10px var(--los); flex: none; }
+#cl-title .cl-ver { margin-left: 4px; }
+#cl-title .cl-q {
+  width: 22px; height: 22px; border-radius: 50%; padding: 0; cursor: pointer;
+  background: var(--ctl-bg); color: var(--muted); border: 1px solid var(--panel-border); font: 700 12px var(--font);
+}
+#cl-title .cl-q:hover { color: var(--text); border-color: var(--accent); }
+#cl-title .cl-t2 { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+/* ---------- Top centre: status · version notice · edit dock ---------- */
+/* Centred in the free space between the title and the place search (or the
+   photo list when that is open). */
+html[data-ui="classic"] #cl-top {
+  position: absolute; top: 12px; left: 352px; right: 262px; z-index: 7;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  pointer-events: none;
+}
+html[data-ui="classic"] body.tray-open #cl-top { right: 340px; }
+html[data-ui="classic"] #editbar { max-width: 100%; flex-wrap: wrap; justify-content: center; row-gap: 5px; border-radius: 20px; }
+html[data-ui="classic"] #status { max-width: 100%; white-space: normal; text-align: center; border-radius: 18px; }
+html[data-ui="classic"] #preview img { max-height: min(48vh, 440px); object-fit: contain; }
+#cl-top > * { pointer-events: auto; }
+#cl-top .cl-statusrow { position: relative; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+#cl-top .cl-statusrow > * { pointer-events: auto; }
+html[data-ui="classic"] #status,
+html[data-ui="classic"] #ver-notice,
+html[data-ui="classic"] #editbar,
+html[data-ui="classic"] #editlist,
+html[data-ui="classic"] #savefail { position: static; transform: none; }
+html[data-ui="classic"] #pop-game { top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 290px; }
+#cl-dock { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+/* The edit list and the failed saves drop down from the edit bar. */
+html[data-ui="classic"] #editlist { width: 380px; max-width: 94vw; max-height: 56vh; }
+html[data-ui="classic"] #savefail { max-height: 56vh; }
+html[data-ui="classic"] #editbar #edit-list-btn.active { background: var(--edit); color: #fff; border-color: var(--edit); }
+
+/* ---------- Top right: the map buttons ---------- */
+/* Place search keeps the corner; the photo list starts right under it. */
+html[data-ui="classic"] #tray { top: 58px; }
+html[data-ui="classic"] #cl-mapctl {
+  position: absolute; top: 58px; right: 12px; z-index: 8;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+  transition: right .18s ease;
+}
+/* …and the column steps aside when the list is open: never behind a panel. */
+html[data-ui="classic"] body.tray-open #cl-mapctl { right: 340px; }
+#cl-mapctl .cl-nav .mapboxgl-ctrl { margin: 0; float: none; }
+#cl-mapctl .cl-seg {
+  display: flex; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-m);
+  box-shadow: var(--shadow); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+}
+#cl-mapctl .cl-seg button {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  border: 0; background: none; color: var(--muted); cursor: pointer;
+  padding: 5px 9px 4px; font: 600 10px var(--font); min-width: 50px;
+}
+#cl-mapctl .cl-seg button .gl { font-size: 14px; }
+#cl-mapctl .cl-seg button + button { border-left: 1px solid var(--panel-border); }
+#cl-mapctl .cl-seg button:hover { color: var(--text); }
+#cl-mapctl .cl-seg button.active { background: var(--accent); color: var(--on-accent); }
+/* Only meaningful in the quiet level. */
+#cl-mapctl .cl-qi { display: none; font-weight: 400; }
+html[data-clutter="quiet"] #cl-mapctl .cl-qi { display: block; }
+#cl-mapctl .cl-qi::before { content: "☐ "; }
+#cl-mapctl .cl-qi.active { background: var(--panel); color: var(--text); border-color: var(--panel-border); }
+#cl-mapctl .cl-qi.active::before { content: "☑ "; color: var(--accent); }
+#cl-mapctl .cl-dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: 1px; }
+#cl-mapctl #cl-filters-btn.on .cl-dot { display: inline-block; }
+/* Their popovers open to the left of the column. */
+#cl-mapctl .pop { top: 0; right: calc(100% + 8px); max-height: calc(100vh - 110px); }
+/* ---------- Bottom left: tools ---------- */
+html[data-ui="classic"] #cl-tools {
+  position: absolute; left: 12px; bottom: 28px; z-index: 6;
+  width: 256px; max-width: 82vw;
+  display: flex; flex-direction: column; gap: 7px;
+}
+#cl-tools .pbtn { width: 100%; }
+#cl-tools .cl-row { display: flex; gap: 6px; }
+#cl-tools .cl-row .pbtn { flex: 1; text-align: center; padding: 6px 4px; white-space: nowrap; }
+#cl-tools .pop { left: 0; bottom: calc(100% + 8px); }
+#cl-tools .cl-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 9px; padding-top: 7px; border-top: 1px solid var(--panel-border); }
+#cl-tools .pop kbd { margin-left: auto; }
+
+/* The intro card sits above the tools, not on them. */
+html[data-ui="classic"] #coach { left: 284px; bottom: 28px; }
+
+/* An open list is a state, not a mode: mark its button quietly. */
+#cl-tools [data-cmd="list.open"].active { background: var(--panel); color: var(--text); border-color: var(--accent); }
+
+/* Narrower windows: no room beside the title, so the status and the edit bar
+   get their own row under it, left aligned. */
+@media (max-width: 1180px) {
+  html[data-ui="classic"] #cl-top { top: 88px; left: 12px; right: 12px; align-items: flex-start; z-index: 9; }
+  html[data-ui="classic"] body.tray-open #cl-top { right: 340px; }
+  html[data-ui="classic"] #status { text-align: left; }
+  html[data-ui="classic"] #editbar { justify-content: flex-start; }
+  html[data-ui="classic"] body.tray-open #preview { max-width: max(170px, calc(100vw - 632px)); }
+}
+@media (max-width: 760px) {
+  html[data-ui="classic"] #coach { left: 12px; bottom: 210px; }
+  #cl-title .cl-t2 > span { display: none; }
+  html[data-ui="classic"] #cl-mapctl { top: 104px; }
+  html[data-ui="classic"] #tray { top: 104px; }
+  html[data-ui="classic"] body.tray-open #cl-top { right: 12px; }
+}
+
+/* The button groups are boxes; the gaps in them belong to the map. */
+html[data-ui="classic"] #cl-mapctl, html[data-ui="classic"] #cl-tools { pointer-events: none; }
+html[data-ui="classic"] #cl-mapctl > *, html[data-ui="classic"] #cl-tools > * { pointer-events: auto; }
+html[data-ui="classic"] #cl-mapctl .cl-nav { pointer-events: none; }
+html[data-ui="classic"] #cl-mapctl .cl-nav > * { pointer-events: auto; }
+html[data-ui="classic"] #cl-tools .cl-row { pointer-events: none; }
+html[data-ui="classic"] #cl-tools .cl-row > * { pointer-events: auto; }
+
+/* ====================================================================
+   Classic on a phone (js/phone.js): the map fills the screen; the photo,
+   the buttons and the tab bar float over it as dark glass.
+   ==================================================================== */
+html[data-ui="classic"][data-form="phone"] #ph-map { position: absolute; inset: 0; }
+html[data-ui="classic"][data-form="phone"] #ph-strip {
+  position: absolute; z-index: 6; left: 8px; right: 8px; top: 8px; height: clamp(130px, 26vh, 240px);
+  border: 1px solid var(--panel-border); border-radius: var(--r-l); box-shadow: var(--shadow);
+}
+html[data-ui="classic"][data-form="phone"] #ph-act {
+  position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-l); box-shadow: var(--shadow);
+  backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+}
+html[data-ui="classic"][data-form="phone"] #ph-banner {
+  left: 8px; right: 8px; bottom: 8px; border: 1px solid var(--panel-border); border-left: 4px solid var(--edit); border-radius: var(--r-l); box-shadow: var(--shadow);
+}
+html[data-ui="classic"][data-form="phone"] #ph-tabs { background: var(--panel); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
+html[data-ui="classic"][data-form="phone"] .ph-screen { background: #10191b; }
+html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.cam { background: rgba(255, 255, 255, .14); }
+html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.obj { background: rgba(255, 180, 84, .18); }
+html[data-ui="classic"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 14px 20px; gap: 12px; }
+html[data-ui="classic"][data-form="phone"] #gallery .gbox { background: #10191b; }
+/* Held sideways: the photo and the buttons sit beside the map instead of over it. */
+@media (orientation: landscape) and (max-height: 560px) {
+  html[data-ui="classic"][data-form="phone"] #ph-map { position: relative; inset: auto; }
+  html[data-ui="classic"][data-form="phone"] #ph-strip { position: relative; inset: auto; height: auto; margin: 8px 8px 0; }
+  html[data-ui="classic"][data-form="phone"] #ph-act { position: relative; inset: auto; margin: 8px; }
+  html[data-ui="classic"][data-form="phone"] #ph-edit { background: #10191b; }
+  html[data-ui="classic"][data-form="phone"] #ph-banner { left: auto; right: auto; bottom: auto; margin: 8px; }
+}

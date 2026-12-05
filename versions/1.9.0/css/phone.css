@@ -1,0 +1,414 @@
+/* Line of Sight tool — the phone layout (js/phone.js): structure.
+
+   Every design uses this shell on a phone; its own sheet gives it the look
+   (the tokens of app.css are already the design's). Rules that re-place a
+   shared component start with html[data-form="phone"][data-ui], so they win
+   from the desktop placement in a design's sheet. */
+
+html[data-form="phone"] { --ph-tabs: 56px; --ph-safe: env(safe-area-inset-bottom, 0px); }
+html[data-form="phone"] body { overflow: hidden; overscroll-behavior: none; }
+
+#ph-app {
+  position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column;
+  background: var(--page-bg); color: var(--text); font-family: var(--font); font-size: 14px;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  --ph-band-top: 0px; --ph-band-bottom: 0px; --ph-cross-bottom: 0px; --ph-headh: 0px;
+}
+#ph-app button { font-family: inherit; }
+#ph-head {
+  flex: none; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  background: var(--surface-solid); border-bottom: 1px solid var(--panel-border);
+}
+#ph-app:has(#ph-head) { --ph-headh: 44px; }
+
+/* ---------- Edit: photo on top, map below ---------- */
+#ph-edit { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#ph-strip { position: relative; flex: none; height: clamp(140px, 29vh, 270px); background: #0b0d10; overflow: hidden; touch-action: pan-y; }
+#ph-strip .ph-photo { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; }
+#ph-strip .ph-photo img { display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+#ph-strip .ph-photo img.loaded { opacity: 1; }
+#ph-strip .ph-info {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 7px; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .78)); color: #fff; display: flex; flex-direction: column; gap: 3px;
+}
+#ph-strip .ph-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ph-strip .ph-sub { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+#ph-strip .ph-pos { opacity: .85; }
+#ph-strip .ph-sts { display: inline-flex; gap: 5px; }
+.ph-st { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, .18); line-height: 1.5; }
+.ph-st b { font-weight: 600; }
+.ph-st svg, .ph-st .cdx-icon, .ph-st .cdx-icon svg { width: 13px; height: 13px; min-width: 13px; min-height: 13px; }
+.ph-st.has { background: rgba(46, 160, 97, .55); }
+.ph-st.miss { background: rgba(214, 73, 51, .7); }
+.ph-st.edited { background: rgba(255, 77, 148, .7); }
+#ph-strip .ph-nav {
+  position: absolute; top: 50%; width: 40px; height: 64px; margin-top: -40px; padding: 0; border: 0; cursor: pointer;
+  background: rgba(0, 0, 0, .28); color: #fff; font-size: 22px; display: flex; align-items: center; justify-content: center;
+}
+#ph-strip .ph-nav.prev { left: 0; border-radius: 0 10px 10px 0; }
+#ph-strip .ph-nav.next { right: 0; border-radius: 10px 0 0 10px; }
+#ph-strip .ph-none {
+  display: none; position: absolute; inset: 0; padding: 12px 18px; text-align: center; color: #d8dde3;
+  flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; line-height: 1.4;
+}
+#ph-strip .ph-none b { color: #fff; font-size: 15px; }
+#ph-strip .ph-nb { display: flex; gap: 8px; margin-top: 6px; }
+#ph-strip.none .ph-none { display: flex; }
+#ph-strip.none .ph-photo, #ph-strip.none .ph-info, #ph-strip.none .ph-nav { display: none; }
+
+#ph-map { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b0d10; }
+#ph-cross {
+  display: none; position: absolute; z-index: 3; left: 50%; pointer-events: none; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  top: calc(var(--ph-band-top) + (100% - var(--ph-band-top) - var(--ph-cross-bottom)) / 2);
+}
+#ph-cross::before, #ph-cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); }
+#ph-cross::before { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+#ph-cross::after { top: 50%; left: 0; right: 0; height: 2px; margin-top: -1px; }
+/* The very middle stays open: you see the spot you place on. */
+#ph-cross i { position: absolute; z-index: 1; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 0, 0, .65); background: transparent; }
+#ph-cross::before { clip-path: polygon(0 0, 100% 0, 100% 36%, 0 36%, 0 64%, 100% 64%, 100% 100%, 0 100%); }
+#ph-cross::after { clip-path: polygon(0 0, 36% 0, 36% 100%, 0 100%, 0 0, 64% 0, 100% 0, 100% 100%, 64% 100%, 64% 0); }
+#ph-app.w-cross #ph-cross, #ph-app.ph-tool #ph-cross { display: block; }
+#ph-app.ph-placing #ph-cross i { box-shadow: 0 0 0 2px var(--edit), 0 0 0 3px rgba(0, 0, 0, .65); }
+
+.ph-mapbtn, #ph-level, #ph-fly {
+  position: absolute; z-index: 4; min-width: 44px; height: 44px; padding: 0 10px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--surface-solid); color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-m); box-shadow: var(--shadow);
+  font-size: 12.5px; font-weight: 600;
+}
+#ph-level { left: 8px; top: calc(var(--ph-band-top) + 8px); }
+#ph-fly { right: 8px; bottom: calc(var(--ph-band-bottom) + 34px); padding: 0; font-size: 18px; }
+#ph-app.ph-nosel #ph-fly { display: none; }
+#ph-navslot { position: absolute; z-index: 4; right: 8px; top: calc(var(--ph-band-top) + 8px); }
+#ph-navslot .mapboxgl-ctrl { margin: 0; float: none; box-shadow: var(--shadow); }
+#ph-navslot .mapboxgl-ctrl button { width: 44px; height: 44px; }
+#ph-app.w-zoombar #ph-navslot .mapboxgl-ctrl-zoom-in, #ph-app.w-zoombar #ph-navslot .mapboxgl-ctrl-zoom-out { display: none; }
+
+/* A running tool (placing, selecting an area): its instruction and its buttons
+   lie over the action row, in the thumb zone; the map above stays free. */
+#ph-banner {
+  display: none; position: absolute; z-index: 7; left: 0; right: 0; bottom: 0;
+  flex-direction: column; justify-content: center; gap: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.4;
+  background: var(--surface-solid); color: var(--text); border-top: 1px solid var(--panel-border); border-left: 4px solid var(--edit);
+}
+#ph-app.ph-tool #ph-banner { display: flex; }
+#ph-app.ph-tool #ph-act { visibility: hidden; }
+/* The banner says what the status line would say. */
+#ph-app.ph-tool #ph-status { display: none; }
+#ph-banner .ph-bb { display: flex; flex-wrap: wrap; gap: 8px; }
+#ph-status { position: absolute; z-index: 3; left: 112px; right: 60px; top: calc(var(--ph-band-top) + 10px); display: flex; justify-content: center; pointer-events: none; }
+#ph-tip {
+  display: none; position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(var(--ph-band-bottom) + 38px); max-width: calc(100% - 230px);
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; line-height: 1.3; text-align: center; pointer-events: none;
+  background: rgba(16, 20, 24, .72); color: #fff;
+}
+#ph-app.w-hold:not(.ph-nosel):not(.ph-tool) #ph-tip { display: block; }
+html[data-form="phone"][data-ui] #status {
+  position: static; transform: none; max-width: 100%; min-width: 0; padding: 4px 10px; font-size: 11px; line-height: 1.3; text-align: center;
+  background: var(--surface-solid); color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-pill); box-shadow: var(--shadow); opacity: .92;
+}
+html[data-form="phone"][data-ui] #status-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+
+/* Zoom bar: along the right edge, inside the visible band. */
+#ph-zoom {
+  display: none; position: absolute; z-index: 4; right: 8px; width: 44px; touch-action: none; cursor: ns-resize;
+  top: calc(var(--ph-band-top) + 60px); bottom: calc(var(--ph-band-bottom) + 90px); max-height: 260px;
+  flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0;
+  background: var(--surface-solid); color: var(--text); border: 1px solid var(--panel-border); border-radius: 22px; box-shadow: var(--shadow);
+}
+#ph-app.w-zoombar #ph-zoom { display: flex; }
+#ph-zoom b { font-size: 20px; line-height: 1; font-weight: 500; pointer-events: none; }
+#ph-zoom::before { content: ""; position: absolute; left: 50%; top: 32px; bottom: 32px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--panel-border); }
+#ph-zoom i { position: absolute; left: 50%; width: 26px; height: 10px; margin: -5px 0 0 -13px; border-radius: 5px; background: var(--accent); pointer-events: none; top: 50%; }
+#ph-zoom.on { border-color: var(--accent); }
+
+/* Joystick: in the thumb zone. */
+#ph-joy {
+  display: none; position: absolute; z-index: 4; left: 12px; bottom: calc(var(--ph-band-bottom) + 34px); width: 88px; height: 88px; border-radius: 50%;
+  touch-action: none; cursor: grab; background: var(--surface-solid); border: 1px solid var(--panel-border); box-shadow: var(--shadow); opacity: .94;
+}
+#ph-app.w-joy #ph-joy { display: block; }
+#ph-joy i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); transition: transform .12s ease; pointer-events: none; }
+#ph-joy.on i { transition: none; }
+#ph-joy.on { border-color: var(--accent); }
+#ph-joy em { position: absolute; left: 0; right: 0; bottom: 7px; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
+#ph-joy em u { width: 5px; height: 5px; border-radius: 50%; background: var(--panel-border); }
+#ph-joy[data-step="1"] em u:nth-child(-n+1), #ph-joy[data-step="2"] em u:nth-child(-n+2), #ph-joy[data-step="3"] em u:nth-child(-n+3) { background: var(--text); }
+
+/* Hold and swipe: a pin under the finger, camera to the left, subject to the right. */
+#ph-hold { display: none; position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, -50%); align-items: center; gap: 30px; }
+#ph-hold.show { display: flex; }
+#ph-hold .pin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; background: rgba(255, 77, 148, .9); box-shadow: 0 0 0 2px rgba(0, 0, 0, .5), 0 0 0 10px rgba(255, 255, 255, .25); }
+#ph-hold span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; white-space: nowrap; font-size: 13px;
+  background: rgba(16, 20, 24, .88); color: #fff; border: 2px solid rgba(255, 255, 255, .35); transition: transform .1s ease, background .1s ease;
+}
+#ph-hold span svg, #ph-hold span .cdx-icon svg { width: 16px; height: 16px; }
+#ph-hold .l::before { content: "‹"; font-size: 16px; line-height: 1; }
+#ph-hold .r::after { content: "›"; font-size: 16px; line-height: 1; }
+#ph-hold.left .l { background: #fff; color: #101418; border-color: #fff; transform: scale(1.14); }
+#ph-hold.right .r { background: #ffb454; color: #101418; border-color: #ffb454; transform: scale(1.14); }
+#ph-hold.left .r, #ph-hold.right .l { opacity: .45; }
+#ph-hold.left .pin { background: #fff; }
+#ph-hold.right .pin { background: #ffb454; }
+#ph-hold.done .pin { animation: ph-pin .6s ease-out forwards; }
+#ph-hold.done.left .l, #ph-hold.done.right .r { animation: ph-pick .6s ease-out forwards; }
+#ph-hold.done.left .r, #ph-hold.done.right .l { opacity: 0; }
+@keyframes ph-pin { 0% { transform: scale(1); } 40% { transform: scale(1.9); } 100% { transform: scale(.6); opacity: 0; } }
+@keyframes ph-pick { 0% { transform: scale(1.14); } 35% { transform: scale(1.35); } 100% { transform: scale(1); opacity: 0; } }
+
+/* The action row: undo, the two place buttons, save. */
+#ph-act { flex: none; display: flex; align-items: stretch; gap: 6px; padding: 6px 8px; background: var(--surface-solid); border-top: 1px solid var(--panel-border); }
+.ph-b {
+  min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--ctl-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-m); font-size: 13.5px; font-weight: 600; text-decoration: none;
+}
+.ph-b:disabled { opacity: .45; cursor: default; }
+.ph-b.go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* The two place buttons: the symbol above the words, so "Camera here" fits a narrow phone. */
+#ph-act .ph-place { flex: 1 1 0; min-width: 0; padding: 4px 4px; flex-direction: column; gap: 1px; font-size: 12.5px; line-height: 1.15; min-height: 50px; }
+#ph-act .ph-place .ph-l { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A narrow phone: the words of the two place buttons must still fit. */
+@media (max-width: 380px) {
+  #ph-app:not(.ph-codex) #ph-act { gap: 5px; }
+  #ph-app:not(.ph-codex) #ph-act .ph-place { font-size: 11.5px; padding: 4px 2px; }
+  #ph-app:not(.ph-codex) #ph-act #ph-save > *:not(.ph-l) { display: none; }
+}
+#ph-act .ph-place.cam { border-color: rgba(255, 255, 255, .6); }
+#ph-act .ph-place.obj { border-color: var(--obj); }
+#ph-app:not(.w-cross) #ph-act .ph-place { display: none; }
+#ph-app:not(.w-cross) #ph-act { justify-content: space-between; }
+#ph-app.ph-nosel #ph-act .ph-place { opacity: .5; }
+#ph-save { position: relative; }
+#ph-save.has { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#ph-save[data-n]:not([data-n=""])::after {
+  content: attr(data-n); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; line-height: 18px; text-align: center;
+  background: var(--edit); color: #fff;
+}
+
+/* ---------- Screens ---------- */
+.ph-screen {
+  display: none; position: absolute; z-index: 10; left: 0; right: 0; top: var(--ph-headh); bottom: calc(var(--ph-tabs) + var(--ph-safe));
+  flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--page-bg); user-select: text; -webkit-user-select: text;
+}
+#ph-app[data-screen="photo"] #ph-s-photo, #ph-app[data-screen="list"] #ph-s-list, #ph-app[data-screen="more"] #ph-s-more { display: flex; }
+.ph-grip { display: none; }
+/* The list as a sheet over the lower part of the map (Classic). */
+#ph-app.ph-sheet #ph-s-list { top: 36%; border-radius: 16px 16px 0 0; border-top: 1px solid var(--panel-border); box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); }
+#ph-app.ph-sheet .ph-grip { display: block; flex: none; height: 22px; cursor: pointer; position: relative; }
+#ph-app.ph-sheet .ph-grip::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: var(--muted); }
+
+#ph-tabs {
+  position: relative; z-index: 12; flex: none; display: flex; height: calc(var(--ph-tabs) + var(--ph-safe)); padding-bottom: var(--ph-safe);
+  background: var(--surface-solid); border-top: 1px solid var(--panel-border);
+}
+.ph-tab {
+  position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600;
+}
+.ph-tab .gl { font-size: 19px; }
+.ph-tab svg { width: 22px; height: 22px; }
+.ph-tab.active { color: var(--accent); }
+.ph-tab.active::before { content: ""; position: absolute; left: 22%; right: 22%; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+#ph-app.ph-nolabels .ph-tab span:not(.gl):not(.cdx-icon) { display: none; }
+.ph-badge { position: absolute; top: 6px; left: 50%; margin-left: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font: 600 10px/16px var(--font); font-style: normal; text-align: center; background: var(--warn, #c98a00); color: #fff; }
+.ph-badge:empty { display: none; }
+
+/* ---------- Photo screen: the inspector ---------- */
+html[data-form="phone"][data-ui] #inspector { display: flex; flex-direction: column; flex: none; min-height: 100%; overflow: visible; }
+html[data-form="phone"][data-ui] .insp-photo { touch-action: pan-y; overflow: hidden; cursor: pointer; }
+html[data-form="phone"][data-ui] .insp-photo.zoomed { touch-action: none; }
+html[data-form="phone"][data-ui] .insp-photo img { max-height: 52vh; transform-origin: 50% 50%; will-change: transform; }
+html[data-form="phone"][data-ui] .insp-zoom { opacity: 1; font-size: 0; }
+html[data-form="phone"][data-ui] .insp-zoom::after { content: "Pinch to zoom · tap to open big"; font-size: 10.5px; }
+html[data-form="phone"][data-ui] .insp-btn, html[data-form="phone"][data-ui] .insp-nav button, html[data-form="phone"][data-ui] .insp-acts > * { min-height: 44px; }
+html[data-form="phone"][data-ui] .insp-loc { min-height: 56px; }
+html[data-form="phone"][data-ui] #inspector kbd { display: none; }
+/* Classic has no inspector on the desktop: on a phone it uses these (as Modern's). */
+html[data-form="phone"][data-ui="classic"] #inspector { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+html[data-form="phone"][data-ui="classic"] .insp-photo {
+  position: relative; display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: zoom-in; flex: none;
+}
+html[data-form="phone"][data-ui="classic"] .insp-photo img { display: block; width: 100%; max-height: 46vh; min-height: 150px; object-fit: contain; opacity: 0; transition: opacity .12s ease; }
+html[data-form="phone"][data-ui="classic"] .insp-photo img.loaded { opacity: 1; }
+html[data-form="phone"][data-ui="classic"] .insp-zoom {
+  position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 5px;
+  background: rgba(0,0,0,.65); color: #fff; font-size: 10.5px; opacity: 0; transition: opacity .12s ease;
+}
+html[data-form="phone"][data-ui="classic"] .insp-photo:hover .insp-zoom { opacity: 1; }
+html[data-form="phone"][data-ui="classic"] .insp-body { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+html[data-form="phone"][data-ui="classic"] .insp-title { font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+html[data-form="phone"][data-ui="classic"] .insp-by { font-size: 11px; color: var(--muted); margin-top: -6px; min-height: 14px; }
+html[data-form="phone"][data-ui="classic"] .insp-locs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+html[data-form="phone"][data-ui="classic"] .insp-loc {
+  display: flex; align-items: center; gap: 8px; padding: 9px 9px; text-align: left; cursor: pointer;
+  border-radius: 8px; border: 1px solid var(--panel-border); background: var(--ctl-bg); color: var(--text);
+  font: inherit;
+}
+html[data-form="phone"][data-ui="classic"] .insp-loc:hover { border-color: var(--accent); }
+html[data-form="phone"][data-ui="classic"] .insp-loc .il-ic svg.ic { width: 20px; height: 20px; }
+html[data-form="phone"][data-ui="classic"] .insp-loc.cam .il-ic { color: var(--cam); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.obj .il-ic { color: var(--obj); }
+html[data-form="phone"][data-ui="classic"] .insp-loc .il-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+html[data-form="phone"][data-ui="classic"] .insp-loc .il-txt b { font-size: 12.5px; }
+html[data-form="phone"][data-ui="classic"] .insp-loc .il-txt i { font-style: normal; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-form="phone"][data-ui="classic"] .insp-loc.has { border-color: rgba(70, 200, 120, .45); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.has .il-txt i { color: var(--ok-fg); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.miss { border-style: dashed; border-color: var(--danger); background: var(--danger-bg); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.miss .il-txt i { color: var(--danger-fg); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.edited { border-color: var(--edit); background: var(--edit-bg); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.edited .il-txt i { color: var(--edit-fg); }
+html[data-form="phone"][data-ui="classic"] .insp-loc.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+html[data-form="phone"][data-ui="classic"] .insp-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--accent); }
+html[data-form="phone"][data-ui="classic"] .insp-facts .insp-todo { color: var(--danger-fg); }
+html[data-form="phone"][data-ui="classic"] .insp-nav { display: flex; align-items: center; gap: 8px; }
+html[data-form="phone"][data-ui="classic"] .insp-nav .insp-pos { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+html[data-form="phone"][data-ui="classic"] .insp-acts { display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--panel-border); padding-top: 10px; }
+html[data-form="phone"][data-ui="classic"] .insp-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; cursor: pointer; text-decoration: none;
+  background: var(--ctl-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: 6px; font: 500 11.5px var(--font);
+}
+html[data-form="phone"][data-ui="classic"] .insp-btn:hover { border-color: var(--accent); }
+html[data-form="phone"][data-ui="classic"] .insp-btn svg.ic { width: 14px; height: 14px; }
+html[data-form="phone"][data-ui="classic"] .insp-btn kbd { font-size: 9.5px; }
+
+/* ---------- List screen: minimal ---------- */
+html[data-form="phone"][data-ui] #tray {
+  position: static; display: flex; flex-direction: column; flex: 1; min-height: 0; width: auto; max-width: none; height: auto;
+  border: 0; border-radius: 0; box-shadow: none; background: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html[data-form="phone"][data-ui] #tray .titem .tx,
+html[data-form="phone"][data-ui] #tray-locate, html[data-form="phone"][data-ui] #tray-gallery { display: none !important; }
+/* The rest of the list's tools (filters, hide a photo, save the list, Locator
+   Tool) show when the options button is on. */
+html[data-form="phone"][data-ui] #ph-app:not(.ph-listopts) #tray .tactions, html[data-form="phone"][data-ui] #ph-app:not(.ph-listopts) #tray-filter,
+html[data-form="phone"][data-ui] #ph-app:not(.ph-listopts) #tray .titem .thide { display: none !important; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .tactions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 12px 8px; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .tactions button { min-height: 40px; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .titem .thide { display: block !important; top: 2px; right: 4px; width: 36px; height: 30px; font-size: 13px; }
+/* With the options open there is more than a small screen holds: the whole
+   list screen scrolls as one, and Classic's sheet takes the full height. */
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray > * { flex-shrink: 0; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .titems { flex: 1 0 auto; overflow: visible; }
+@media (orientation: portrait) {
+  #ph-app.ph-sheet.ph-listopts #ph-s-list { top: calc(8px + env(safe-area-inset-top, 0px)); }
+}
+.ph-listbar .ph-opts { flex: none; padding: 0; min-width: 44px; }
+.ph-listbar .ph-opts.active { border-color: var(--accent); color: var(--accent); }
+html[data-form="phone"][data-ui] #tray .thead { padding: 4px 12px 6px; }
+html[data-form="phone"][data-ui] #tray .thbtns button { min-width: 44px; min-height: 40px; }
+html[data-form="phone"][data-ui] #cat-search { min-height: 44px; font-size: 16px; }
+html[data-form="phone"][data-ui] #tray .titems { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 12px; }
+html[data-form="phone"][data-ui] #tray .titem { align-items: center; gap: 10px; padding: 6px 8px; min-height: 60px; }
+html[data-form="phone"][data-ui] #tray .titem img { width: 64px; height: 48px; flex: none; object-fit: cover; }
+html[data-form="phone"][data-ui] #tray .titem .tt { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-form="phone"][data-ui] #tray .titem .tmeta { min-width: 0; flex: 1; }
+.ph-listbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex: none; }
+.ph-listbar .ph-b { min-height: 40px; font-size: 12.5px; padding: 0 10px; }
+.ph-chip { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; cursor: pointer; }
+.ph-chip input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+
+/* ---------- More screen ---------- */
+#ph-s-more { padding: 0 0 24px; }
+.ph-mhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px 8px; font-size: 16px; }
+.ph-mhead .ph-chipslot { margin-left: auto; position: relative; }
+.ph-noticeslot { padding: 0 14px; }
+.ph-sec { padding: 12px 14px; border-top: 1px solid var(--panel-border); }
+.ph-sec h3 { margin: 0 0 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.ph-btnrow, .ph-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.ph-btnrow .ph-b, .ph-links .ph-b { flex: 1 1 40%; }
+.ph-note { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.ph-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; cursor: pointer; }
+.ph-row .ph-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ph-row .ph-rt b { font-weight: 500; font-size: 14px; }
+.ph-row .ph-rt i { font-style: normal; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.ph-sw { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; cursor: pointer; background: var(--ctl-bg); border: 1px solid var(--muted); transition: background .15s ease; }
+.ph-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform .15s ease, background .15s ease; }
+.ph-sw:checked { background: var(--accent); border-color: var(--accent); }
+.ph-sw:checked::after { transform: translateX(18px); background: var(--on-accent, #fff); }
+.ph-seg { display: flex; border: 1px solid var(--panel-border); border-radius: var(--r-m); overflow: hidden; }
+.ph-seg button { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: var(--ctl-bg); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ph-seg button + button { border-left: 1px solid var(--panel-border); }
+.ph-seg button.active { background: var(--accent); color: var(--on-accent); }
+.ph-det { margin-top: 8px; border: 1px solid var(--panel-border); border-radius: var(--r-m); }
+.ph-det summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-weight: 600; cursor: pointer; }
+.ph-det > div { padding: 0 12px 10px; }
+#ph-s-more .dswitch { display: flex; width: 100%; }
+#ph-s-more .dswitch button { flex: 1; min-height: 44px; font-size: 13.5px; }
+html[data-form="phone"][data-ui] .ph-search .mapboxgl-ctrl-geocoder { position: static; width: 100%; max-width: none; min-width: 0; margin: 0; float: none; box-shadow: none; }
+html[data-form="phone"][data-ui] .ph-search .mapboxgl-ctrl-geocoder input { height: 44px; font-size: 16px; }
+
+/* Edits: the bar's notes, the failed saves and the list of changes, as a section. */
+html[data-form="phone"][data-ui] #editbar {
+  position: static; transform: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; margin: 0 0 8px;
+  background: none; border: 0; border-radius: 0; box-shadow: none; white-space: normal; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html[data-form="phone"][data-ui] #edit-toggle, html[data-form="phone"][data-ui] #edit-undo, html[data-form="phone"][data-ui] #edit-redo,
+html[data-form="phone"][data-ui] #edit-list-btn, html[data-form="phone"][data-ui] #save-btn, html[data-form="phone"][data-ui] #editlist-close { display: none !important; }
+html[data-form="phone"][data-ui] #editbar .count { flex: 1; min-width: 0; text-align: left; font-size: 14px; font-weight: 600; }
+html[data-form="phone"][data-ui] #editbar .note { flex-basis: 100%; max-width: none; }
+/* Not for a note a design rewords (Codex hides the original text with font-size 0). */
+html[data-form="phone"][data-ui] #editbar .note:not([data-cx-text]) { font-size: 12px; }
+html[data-form="phone"][data-ui] #editbar #retry-btn, html[data-form="phone"][data-ui] #editbar #fail-btn, html[data-form="phone"][data-ui] #editbar #auth-btn { min-height: 40px; min-width: 44px; }
+html[data-form="phone"][data-ui] #editlist, html[data-form="phone"][data-ui] #savefail {
+  position: static; transform: none; width: auto; max-width: none; max-height: none; flex: none; margin: 0 0 8px;
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html[data-form="phone"][data-ui] #editlist { display: flex; }
+html[data-form="phone"][data-ui] #editlist .eitem { min-height: 44px; }
+html[data-form="phone"][data-ui] #editlist .eitem .eundo { min-width: 40px; min-height: 40px; }
+html[data-form="phone"][data-ui] #savefail .sfh-btns button, html[data-form="phone"][data-ui] #savefail .sf button { min-height: 36px; padding: 2px 10px; }
+
+/* ---------- Shared pieces on a phone ---------- */
+html[data-form="phone"][data-ui] #preview, html[data-form="phone"][data-ui] #edge-arrow { display: none !important; }
+/* The pill that points at the selected photo belongs to the map: only on the Edit screen. */
+html[data-form="phone"][data-ph-screen]:not([data-ph-screen="edit"]) #sel-arrow { display: none !important; }
+html[data-form="phone"] .mapboxgl-ctrl-bottom-left, html[data-form="phone"] .mapboxgl-ctrl-bottom-right { bottom: var(--ph-band-bottom, 0px); }
+html[data-form="phone"] .mapboxgl-ctrl-top-right, html[data-form="phone"] .mapboxgl-ctrl-top-left { display: none; }
+/* Dialogs fill the screen; the gallery leaves the tab bar, it is a screen here. */
+html[data-form="phone"][data-ui] #gallery, html[data-form="phone"][data-ui] #tickets, html[data-form="phone"][data-ui] #lists,
+html[data-form="phone"][data-ui] #verpanel, html[data-form="phone"][data-ui] #help { left: 0; top: 0; right: 0; bottom: 0; padding: 0; align-items: stretch; justify-content: stretch; }
+html[data-form="phone"][data-ui] #gallery { bottom: calc(var(--ph-tabs) + var(--ph-safe)); }
+html[data-form="phone"][data-ui] #gallery .gbox, html[data-form="phone"][data-ui] #tickets .tkbox, html[data-form="phone"][data-ui] #lists .tkbox,
+html[data-form="phone"][data-ui] #verpanel .vbox, html[data-form="phone"][data-ui] #help .tkbox {
+  width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; border: 0; margin: 0;
+}
+html[data-form="phone"][data-ui] .gclose { min-width: 44px; min-height: 44px; font-size: 24px; }
+html[data-form="phone"][data-ui] #gallery .gtools { gap: 6px; }
+html[data-form="phone"][data-ui] #gallery .gseg button, html[data-form="phone"][data-ui] #gallery .gacts button, html[data-form="phone"][data-ui] #gallery .gtab,
+html[data-form="phone"][data-ui] .tk-bar button, html[data-form="phone"][data-ui] .tk-seg button { min-height: 40px; }
+/* Keys and hovering: not on a phone. */
+html[data-form="phone"][data-ui] #gallery .ghint { display: none; }
+html[data-form="phone"][data-ui] #editlist .ehead > span { font-size: 0; }
+html[data-form="phone"][data-ui] #editlist .ehead > span::after { content: "Edits: tap one to go there"; font-size: 13px; }
+html[data-form="phone"][data-ui] #help .hp-cols { display: block; }
+/* The intro lies over the photo, so the map and its buttons stay in view while you read. */
+html[data-form="phone"][data-ui] #coach { left: 10px; right: 10px; top: calc(var(--ph-headh, 0px) + 10px); bottom: auto; width: auto; max-width: none; z-index: 35; }
+html[data-form="phone"][data-ui] #coach .co-b button { min-height: 40px; padding: 0 16px; }
+html[data-form="phone"][data-ui] #coach .co-x { min-width: 40px; min-height: 40px; }
+.ph-clear { margin-top: 8px; }
+#ph-app.ph-nolist .ph-clear { display: none; }
+html[data-form="phone"][data-ui] #toasts { bottom: calc(var(--ph-tabs) + var(--ph-safe) + 70px); }
+html[data-form="phone"][data-ui] #modal .frame { max-width: 100vw; padding: 8px 8px 16px; }
+html[data-form="phone"][data-ui] #modal img { max-width: 100vw; max-height: 62vh; }
+html[data-form="phone"][data-ui] #modal .close { width: 44px; height: 44px; }
+html[data-form="phone"][data-ui] #modal .meta .links a { min-height: 40px; display: inline-flex; align-items: center; }
+
+/* ---------- Landscape: the photo beside the map ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  html[data-form="phone"] { --ph-tabs: 46px; }
+  #ph-edit { display: grid; grid-template-columns: minmax(180px, 36%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  #ph-strip { grid-column: 1; grid-row: 1; height: auto; }
+  #ph-act { grid-column: 1; grid-row: 2; flex-wrap: wrap; }
+  /* The column is narrow: the two place buttons get a row of their own. */
+  #ph-act .ph-place { flex: 1 1 40%; min-height: 44px; flex-direction: row; gap: 6px; }
+  #ph-act .ph-undo { order: 3; }
+  #ph-act .ph-save { order: 4; flex: 1 1 50%; }
+  #ph-banner { position: relative; left: auto; right: auto; bottom: auto; grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+  #ph-map { grid-column: 2; grid-row: 1 / span 2; }
+  #ph-app.ph-sheet #ph-s-list { top: 0; left: 36%; border-radius: 0; }
+  .ph-tab { flex-direction: row; gap: 6px; }
+  #ph-zoom { top: calc(var(--ph-band-top) + 58px); bottom: calc(var(--ph-band-bottom) + 84px); }
+}

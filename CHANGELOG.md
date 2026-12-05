@@ -7,6 +7,42 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.8.0 — 2026-12-05
+
+**Codex: the third design, built on Wikimedia's design system** (see [docs/redesign.md](docs/redesign.md))
+
+- **Codex** is now available: the Design menu, or `?ui=codex`. It is built with
+  [Codex](https://doc.wikimedia.org/codex/latest/) 2.8.0, the design system of
+  Wikimedia: its design tokens for every colour, size and corner, its component
+  styles (button, tabs, message, info chip, radio, toggle switch, accordion,
+  dialog, toast, toggle button) and its icons. The three packages are vendored
+  under `css/codex/`, pinned and unchanged, and only loaded when this design is
+  used.
+- **Layout**: a header (name, version, place search, Design, Help, account, a
+  menu for the rare things), a **sidebar with four tabs**, a **labelled toolbar**
+  above the map (Select area, Move points, Camera, Subject, Undo, Redo and the
+  one primary button, Publish changes), and a status line under the map.
+  - **List**: add photos, filters, the photos with their two location chips,
+    progress.
+  - **Photo**: the selected photo, with *Camera location* and *Subject
+    location* as two labelled fields, each with a status chip (Set, Missing,
+    Unpublished change) and a button to place or move it.
+  - **Map**: display level as three radio buttons with a description each,
+    the two hover switches, basemap, layers, filters in an accordion.
+  - **Edits**: your unpublished changes, autosave, failed saves.
+- **A click on a photo opens the Photo tab**; *Back to list* returns. The map
+  stays where it is. `T` cycles the tabs.
+- **Review, then publish**: *Publish changes* opens a dialog that lists every
+  change (which photo, which point, how far it moved, the new coordinates)
+  before anything is saved to Commons. *Don't show this review again* skips it
+  from then on; the menu switches it back on.
+- Instructions for a tool show as a message above the map with a Cancel button;
+  feedback shows as a toast at the bottom centre.
+- Not followed, on purpose: the map symbols keep the tool's own colours (they
+  are data), the photo viewer stays dark, and the checkboxes and sliders inside
+  the shared map settings are the browser's own, tinted with Codex's colour.
+- All three designs are now available. Classic stays the default.
+
 ## 1.7.0 — 2026-12-05
 
 **Modern: the second design, a workbench** (see [docs/redesign.md](docs/redesign.md))

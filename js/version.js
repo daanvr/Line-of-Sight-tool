@@ -10,10 +10,21 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.7.0";
+  const VERSION = "1.8.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.8.0", date: "2026-12-05", archived: true,
+      title: "Codex: the third design, built on Wikimedia's design system",
+      changes: [
+        "New design, Codex (Design menu, or ?ui=codex): built with Codex 2.8.0, the design system of Wikimedia, using its real tokens, components and icons. A header, a sidebar with four tabs (List, Photo, Map, Edits) and a labelled toolbar above the map.",
+        "In Codex a click on a photo opens the Photo tab: the photo, and its camera and subject location as two labelled fields with a status (Set, Missing, Unpublished change). Back to list returns; T cycles the tabs.",
+        "Review, then publish: Publish changes lists every change (which photo, which point, how far it moved) before anything is saved. An experienced user can switch the review off.",
+        "Instructions for a tool show as a message above the map with a Cancel button; feedback shows as a toast at the bottom centre.",
+        "All three designs are now available. Classic stays the default.",
+      ],
+    },
     {
       v: "1.7.0", date: "2026-12-05", archived: true,
       title: "Modern: a second design, built as a workbench",

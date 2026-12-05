@@ -216,6 +216,8 @@
 
   // ---- Toasts ------------------------------------------------------------------------------
   function toast(text, { kind = "info", ms = 3200 } = {}) {
+    // A design may show toasts as its own component (Codex does).
+    if (active && active.toast) { active.toast(text, { kind, ms }); return; }
     const box = document.getElementById("toasts");
     if (!box) return;
     while (box.children.length >= 3) box.firstChild.remove();

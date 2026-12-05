@@ -7,7 +7,8 @@
 
    One element, #inspector, built once and parked in #pool; the active design
    moves it into its layout. A design can pass class names for the buttons
-   (its definition's `insp` map) so the markup carries, say, Codex classes. */
+   (its definition's `insp` map) so the markup carries, say, Codex classes,
+   and a function `locHtml(kind, rec)` to draw the two locations itself. */
 (function () {
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
@@ -23,6 +24,9 @@
   }
 
   function locButton(kind, rec) {
+    // A design may draw the two locations its own way (Codex: labelled fields).
+    const own = LOS.ui.def() && LOS.ui.def().insp && LOS.ui.def().insp.locHtml;
+    if (own) return own(kind, rec);
     const cam = kind === "camera";
     const pos = cam ? rec.cam : rec.obj;
     const orig = cam ? rec.origCam : rec.origObj;

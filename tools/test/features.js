@@ -311,6 +311,88 @@ T.run(async ({ browser, base, live }) => {
     await shot("14b-modern-workbench");
   }
 
+  if (ui === "codex") {
+    console.log("[part] Codex");
+    const tab = () => ev(() => (document.querySelector('#cx-tabs [role="tab"][aria-selected="true"]') || {}).id);
+    // The real Codex: its style sheets are loaded and its tokens are in use.
+    const cx = await ev(() => {
+      const cs = getComputedStyle(document.documentElement);
+      const pub = getComputedStyle(document.getElementById("cx-publish"));
+      const any = getComputedStyle(document.querySelector("#cx-tools .cdx-toggle-button"));
+      return {
+        sheets: [...document.querySelectorAll("link[data-codex]")].map((l) => !!l.sheet).join(","),
+        progressive: cs.getPropertyValue("--color-progressive").trim(), base: cs.getPropertyValue("--color-base").trim(),
+        radius: any.borderTopLeftRadius, minH: any.minHeight, weight: any.fontWeight,
+        icons: document.querySelectorAll("#cx-tools .cdx-icon svg path").length,
+        title: getComputedStyle(document.querySelector(".cx-title")).fontFamily, bg: getComputedStyle(document.getElementById("cx-side")).backgroundColor,
+        pubCls: document.getElementById("cx-publish").className,
+      };
+    });
+    ok(cx.sheets === "true,true" && cx.progressive === "#36c" && cx.base === "#202122", "Codex's token and component style sheets are loaded (progressive #36c, text #202122)", cx);
+    ok(cx.radius === "2px" && cx.minH === "32px" && cx.weight === "700", "a Codex button here has Codex's shape: 2 px corners, 32 px minimum, bold label", cx);
+    ok(cx.icons >= 6 && /Libertine|Georgia|serif/.test(cx.title) && cx.bg === "rgb(255, 255, 255)", "Codex icons in the toolbar, serif title, light surface", cx);
+    ok(/cdx-button--action-progressive/.test(cx.pubCls) && /cdx-button--weight-primary/.test(cx.pubCls) && await ev(() => document.querySelectorAll("#cx-app .cdx-button--weight-primary").length === 1), "exactly one primary button on the page: Publish changes");
+    // Tabs.
+    await ev(() => document.getElementById("cx-tab-list").click()); await T.sleep(200);
+    ok(await tab() === "cx-tab-list" && await ev(() => !document.getElementById("cx-panel-list").hidden && document.getElementById("cx-panel-photo").hidden), "the List tab shows the photo list");
+    await key("t");
+    ok(await tab() === "cx-tab-photo", "T goes to the next tab (Photo)");
+    await key("t"); await key("t");
+    ok(await tab() === "cx-tab-edits", "…Map, Edits");
+    await shot("14a-codex-edits");
+    await p.keyboard.down("Shift"); await p.keyboard.press("T"); await p.keyboard.up("Shift"); await T.sleep(300);
+    ok(await tab() === "cx-tab-map", "⇧T goes back (Map)");
+    const lvl = await ev(() => { const r = document.querySelector('input[type=radio][data-pref="clutter"]:checked'); return r && r.value; });
+    ok(lvl === await ev(() => LOS.prefs.get("clutter")), "Map tab: the display level radio shows the current level", lvl);
+    await ev(() => document.querySelector('input[type=radio][data-pref="clutter"][value="quiet"]').click()); await T.sleep(500);
+    ok(await ev(() => LOS.prefs.get("clutter") === "quiet" && document.documentElement.getAttribute("data-clutter") === "quiet"), "…and choosing Quiet there changes the map");
+    ok(await ev(() => { const b = document.querySelector('#cx-display [data-arg="quiet"]'); return b.classList.contains("cdx-toggle-button--toggled-on") && b.getAttribute("aria-pressed") === "true"; }), "the Display group on the map follows (Codex toggled-on state)");
+    await shot("14b-codex-map");
+    await key("3");
+    // Master and detail: a click on a row opens the Photo tab.
+    await ev(() => document.getElementById("cx-tab-list").click()); await T.sleep(200);
+    await ev(() => { const rows = document.querySelectorAll("#tray-items .titem"); (rows[1].querySelector(".tt") || rows[1]).click(); }); await T.sleep(700);
+    ok(await tab() === "cx-tab-photo" && await ev(() => { const i = document.getElementById("inspector"); return !i.classList.contains("empty") && i.getBoundingClientRect().width > 250 && i.querySelectorAll(".cx-loc").length === 2 && i.querySelectorAll(".cx-loc .cdx-info-chip").length === 2 && i.querySelectorAll(".insp-loc.cdx-button").length === 2; }), "a click on a photo in the list opens the Photo tab: two labelled location fields, each with a status chip and a Codex button");
+    await shot("14c-codex-photo");
+    await ev(() => document.querySelector('.cx-back [data-cx-tab="list"]').click()); await T.sleep(200);
+    ok(await tab() === "cx-tab-list", "Back to list returns");
+    // A tool shows its instruction as a message with Cancel.
+    await key("q", 400);
+    ok(await ev(() => { const m = document.querySelector("#cx-hint .cdx-message"); return !!m && /Camera location/.test(m.textContent) && !!m.querySelector('[data-cmd="tool.browse"]'); }), "placing shows a Codex message with the instruction and a Cancel button");
+    await shot("14d-codex-hint");
+    await ev(() => document.querySelector('#cx-hint [data-cmd="tool.browse"]').click()); await T.sleep(300);
+    ok(await ev(() => !LOS.edit.isPlacing() && !document.querySelector("#cx-hint .cdx-message")), "Cancel stops the tool and the message goes");
+    // Toasts are Codex toasts, bottom centre.
+    await ev(() => LOS.ui.toast("A short note", { kind: "ok" })); await T.sleep(300);
+    const tb = await ev(() => { const t = document.querySelector("#cx-toasts .cdx-toast"); if (!t) return null; const r = t.getBoundingClientRect(); return { mid: Math.round(r.left + r.width / 2), w: innerWidth, bottom: Math.round(innerHeight - r.bottom), msg: !!t.querySelector(".cdx-message--success") }; });
+    ok(tb && Math.abs(tb.mid - tb.w / 2) < 4 && tb.bottom < 60 && tb.msg, "a toast is a Codex toast at the bottom centre", tb);
+    await shot("14e-codex-toast");
+    // The review can be switched off; then Publish saves at once (stubbed here).
+    await key("e", 400);
+    const pc = await free(0.42, 0.44);
+    await p.mouse.click(pc.x, pc.y); await T.sleep(600);
+    ok(await ev(() => LOS.store.dirtyRecs().length === 1 && /Publish 1 change/.test(document.getElementById("cx-publish").textContent) && !document.getElementById("cx-publish").disabled && document.getElementById("cx-edits-n").textContent === "1"), "an unpublished change: Publish says so and the Edits tab counts it");
+    await ev(() => LOS.ui.run("save")); await T.sleep(400);
+    const rv = await ev(() => { const d = document.getElementById("cx-review"); return { show: d.classList.contains("show"), items: d.querySelectorAll(".cx-ritem").length, text: (d.querySelector(".cx-ritem ul") || {}).textContent, dialog: !!d.querySelector('.cdx-dialog[role="dialog"]') }; });
+    ok(rv.show && rv.items === 1 && /Subject location/.test(rv.text) && rv.dialog, "the review lists the photo and which location changed", rv);
+    await shot("14f-codex-review");
+    await key("Escape", 300);
+    ok(await ev(() => !document.getElementById("cx-review").classList.contains("show") && LOS.store.dirtyRecs().length === 1), "Esc closes the review; nothing was published");
+    await ev(() => LOS.ui.run("save")); await T.sleep(300);
+    await ev(() => { document.getElementById("cx-review-skip").click(); document.querySelector("#cx-review [data-cx='publish']").click(); });
+    await p.waitForFunction(() => LOS.store.dirtyRecs().length === 0, { timeout: 15000 }).catch(() => {});
+    ok(await ev(() => LOS.store.dirtyRecs().length === 0 && LOS.prefs.get("reviewSkip") === true), "“Don't show this review again” + Publish: saved (stub) and remembered");
+    ok(p._blocked.length === 0, "no write reached the network guard", p._blocked);
+    await ev(() => LOS.prefs.set("reviewSkip", false));
+    await key("Escape"); await key("Escape"); await key("Escape");
+    ok(await ev(() => LOS.tray.isOpen() && LOS.tray.visibleUrls().length > 0), "Esc never empties the list");
+    const lay = await ev(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), Math.round(b.top), Math.round(b.bottom)]; }; return { side: r("cx-side"), map: r("map"), tools: r("cx-tools"), head: r("cx-head") }; });
+    ok(lay.side[1] <= lay.map[0] && lay.tools[3] <= lay.map[2] && lay.head[3] <= lay.tools[2], "header, toolbar, sidebar and map do not overlap", lay);
+    await ev(() => { document.getElementById("cx-tab-list").click(); LOS.tray.selectPhoto(LOS.tray.visibleUrls()[0], { preview: true, scroll: true }); });
+    await T.sleep(400);
+    await shot("14g-codex");
+  }
+
   // ---- Design switch ---------------------------------------------------------------------------
   const others = await ev(() => LOS.ui.DESIGNS.map((d) => ({ id: d.id, ok: LOS.ui.available(d.id) })));
   for (const d of others.filter((d) => d.id !== ui)) {

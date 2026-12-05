@@ -154,10 +154,17 @@
     }
     if (name !== screen && screen !== "gallery") prevScreen = screen;
     screen = name;
-    app.setAttribute("data-screen", name);
+    markScreen();
     if (name === "photo") LOS.inspector.render();
     if (name === "edit" || (opts.sheet && name === "list")) setTimeout(() => { layout(); LOS.mapView.map?.resize(); }, 0);
     LOS.ui.sync();
+  }
+
+  /** The screen in view, on the layout and on <html> (things outside the layout,
+      such as the edge pill of the selected photo, follow it). */
+  function markScreen() {
+    app.setAttribute("data-screen", screen);
+    document.documentElement.setAttribute("data-ph-screen", screen);
   }
 
   // ---- The Edit screen -----------------------------------------------------------------------
@@ -185,7 +192,8 @@
     const under = (el) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return r.height && r.bottom > m.top && r.top < m.bottom && r.width > m.width * 0.5 ? r : null;
+      const over = Math.min(r.right, m.right) - Math.max(r.left, m.left);
+      return r.height && r.bottom > m.top && r.top < m.bottom && over > m.width * 0.5 ? r : null;
     };
     const s = under(app.querySelector("#ph-strip")), a = under(app.querySelector("#ph-act"));
     band = {
@@ -405,7 +413,7 @@
     const gal = $("gallery");
     const mo = new MutationObserver(() => {
       const open = gal.classList.contains("show");
-      if (open && screen !== "gallery") { if (screen !== "gallery") prevScreen = screen; screen = "gallery"; app.setAttribute("data-screen", "gallery"); LOS.ui.sync(); }
+      if (open && screen !== "gallery") { if (screen !== "gallery") prevScreen = screen; screen = "gallery"; markScreen(); LOS.ui.sync(); }
       else if (!open && screen === "gallery") show(prevScreen === "gallery" ? "edit" : prevScreen);
     });
     mo.observe(gal, { attributes: true, attributeFilter: ["class"] });
@@ -419,6 +427,8 @@
       ctx.cleanup(() => ro.disconnect());
     }
 
+    markScreen();
+    ctx.cleanup(() => document.documentElement.removeAttribute("data-ph-screen"));
     applyWays();
     renderStrip();
     renderLevel();

@@ -259,35 +259,45 @@ Follows the Codex design system (https://doc.wikimedia.org/codex/latest/), versi
 
 **Not followed, on purpose**: the map symbols keep the tool's own colours (white camera, orange subject, pink unsaved), because they are data, not interface. The photo viewer stays dark, like a lightbox. Codex has CSS-only tabs that reload the page per click; the tabs here use the Codex tab markup and styles with a few lines of script, since a reload would drop unsaved edits. Dialog, toggle button and toast have no CSS-only version in Codex's documentation, so they use Codex's own class names and styles with a few lines of script instead of Vue. The checkboxes and sliders inside the shared map settings are native controls coloured with the tokens, not Codex checkbox markup: they are one component for all three designs. Light mode only for now.
 
-## 8. Phones (phase 4)
+## 8. Phones (phase 4), as built
 
-On a phone the job is smaller: quick edits to a handful of photos, one thumb, no data management. Each design keeps its character, on one shared touch layer (`js/touch.js`). A phone layout is chosen by screen width (under 760 px) and a coarse pointer.
+On a phone the job is smaller: quick edits to a handful of photos, one thumb, no data management. The request allowed it to be "complicated for a first-timer if very effective for an experienced user", so the gestures come first and the labelled way stays available.
+
+**One phone layout, shared; three characters.** `js/phone.js` builds the phone layout once (`LOS.phone.mount(ctx, opts)`), from the same shared components as the desktop (the list, the inspector, the edit bar, the edit list, the map settings, the dialogs), and `js/touch.js` holds the touch controls. Each design calls it from its own `mount` with its options (which controls are on, its labels, its button markup, a header or not, the list as a sheet or a screen) and styles it in its own sheet. A design is still a layout and a way of working: the three differ in which controls carry the work and where they sit, not only in colour.
+
+A phone layout is used when the window is under 760 px wide or its short side is under 560 px (a phone held sideways); `?form=phone` and `?form=desktop` force it. It follows the size, not the pointer, so a narrow desktop window gets it too: every control therefore also works with a mouse, and the keys keep working. When the size crosses the limit the design is mounted again in the other form; the list and unsaved edits stay.
 
 **Screens** instead of panels, with a tab bar at the bottom, in the thumb zone:
 
 | Screen | What it holds |
 | --- | --- |
-| **Edit** (default) | The selected photo on top (you only look at it), the map below (you touch it). Swipe the photo strip left or right for the next or previous photo. |
-| **Photo** | The photo large, pinch to zoom, details. |
-| **List** | The selection, minimal: thumbnail, title, two status dots; "needs work" filter on by default. |
-| **Gallery** | Related photos to add. |
-| **More** | Add photos, map settings, saved lists, design, help. |
+| **Edit** (default) | The selected photo on top (you only look at it): thumbnail, title, position in the list, a chip for each of the two locations. The map below (you touch it). Swipe the photo left or right for the next or previous photo; a tap on it opens the Photo screen. Undo, the two place buttons and Save at the bottom. |
+| **Photo** | The inspector: the photo large (pinch to zoom, drag when zoomed, tap to zoom back), its two locations, distance and direction, previous / next, related photos, Commons. |
+| **List** | The selection, minimal: thumbnail, title, the two status badges; a *Needs work only* switch, *Area* and *Saved lists*. A tap on a row selects it and returns to Edit. |
+| **Gallery** | Related photos of the selected photo; the tab bar stays. |
+| **More** | Find a place; add photos (select an area, saved lists, empty the list); map (level, interaction in Quiet, basemap and layers, filters); the edits (edit bar, failed saves, edit list); touch controls; settings; the design switch; how it works, keys, what's new, wishes. |
 
-**Placing on a phone** (all three ways exist in every design; each design makes one of them primary):
+A tool that needs the map (placing from the Photo screen or with `Q` / `E`, selecting an area) switches to Edit and shows a **banner** over the map with the instruction and its buttons: *Place here* (at the cross) and *Cancel*; for an area *Add corner* (at the cross), *Finish* and *Cancel*. Taps on the map work too.
 
-- **Crosshair**: a cross stays in the middle of the map; you move the map under it. Two clear buttons, *Camera here* and *Subject here*, place the point at the cross. No fat-finger problem.
-- **Hold and swipe**: press and hold on the map, a pin appears under the finger; swipe left and it becomes the camera, right and it becomes the subject, with the same two confirming animations as on the desktop. Lifting in the middle cancels.
-- **Zoom bar**: a strip along the right edge; slide a thumb up or down to zoom.
-- **Joystick**: a round pad in the thumb zone. Drag it and the map pans in that direction, faster the further you drag, up to a maximum speed. Tap it to zoom in a step (three steps, the fourth tap returns to where you started).
-- Undo and Save sit in the bottom bar. The clutter level defaults to focus on a phone, with one button to change it.
+**The four touch controls.** All four exist in every design; each has a switch under More, remembered per design.
 
-| Design | Primary way | Character |
+- **Crosshair**: a cross stays in the middle of the visible part of the map; you move the map under it. Two clear buttons, *Camera here* and *Subject here*, place the point at the cross. No fat-finger problem. The point is taken from where the cross is drawn (its place on screen, unprojected by the map), so it stays exact when the photo strip or the buttons cover part of the map.
+- **Hold and swipe**: press and hold on the map (0.38 s without moving more than 10 px), a pin appears under the finger with *Camera* to its left and *Subject* to its right; swipe left (44 px) and it becomes the camera, right and it becomes the subject. The point lands where the hold began, not where the finger ends. Lifting in the middle cancels. The map does not move during the gesture, the browser's long-press menu is suppressed, and the gesture confirms which one was placed by itself (also with the reward animations switched off); with them on, the two confirming animations of the desktop play too.
+- **Zoom bar**: a strip along the right edge; slide a thumb up or down to zoom (46 px per level), or tap its upper or lower half for one level.
+- **Joystick**: a round pad in the thumb zone, bottom left. Drag it and the map pans in that direction, faster the further you drag, up to a maximum speed (620 px per second at the edge of the pad). Tap it to zoom in a step of 1.25 levels; after three steps the fourth tap returns to the zoom you started from (the place on the map stays, only the zoom returns).
+- The map level is set to Focus the first time the tool is used on a phone (once: it is your setting afterwards), with one button at the top left of the map that steps through the levels. The status line sits beside it. A tap on a photo on the map selects it and never opens it big.
+
+| Design | On by default | Layout and character |
 | --- | --- | --- |
-| Classic | Crosshair with the two buttons; list as a bottom sheet | Dark glass, closest to the desktop Classic. |
-| Modern | Gestures: hold-and-swipe, joystick, zoom bar, swipe between photos | Fewest buttons, fastest once learned. |
-| Codex | Labelled 44 px buttons, tab bar, review before publish | Explicit and guided. |
+| Classic | Crosshair with its two buttons, zoom bar | The map fills the whole screen, as on the desktop; the photo, the button row and the tab bar float over it as dark glass. The list is a sheet over the lower half, so the photo and the map stay in view. Closest to the desktop Classic. |
+| Modern | Hold and swipe, joystick, zoom bar | Gestures carry the work: no place buttons, Undo and Save as two round buttons at the bottom right of the map, a low tab bar with icons only. Fewest buttons, fastest once learned. |
+| Codex | Crosshair with its two buttons, zoom bar | Light, a header with the name, the photo with a caption and Codex status chips, two rows of labelled Codex buttons (*Camera here* / *Subject here*, then *Undo* / *Publish*), a labelled tab bar, review before publish in a full-screen dialog. Explicit and guided. |
 
-Touch can only be emulated in testing here; it is not tried on a real phone.
+The first-time intro has its own phone text per design (remembered apart from the desktop intro).
+
+**Not built, or different from the plan**: the *Needs work only* filter is a switch that starts off and is not remembered, so a list never hides photos unless you asked for it in this visit; the joystick's fourth tap returns the zoom, not the map position. Hover preview and the edge arrow do not exist on a phone (there is no hover).
+
+**Tested with touch emulation only** (headless Chrome with a phone-sized viewport that reports touch, at 390×844, 360×740 and 844×390): not on a real phone. Unknown until someone tries: the safe areas around a notch and the home bar, the browser's own bars changing the height, real finger sizes, and performance.
 
 ## 9. Decisions
 

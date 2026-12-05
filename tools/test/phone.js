@@ -199,7 +199,7 @@ T.run(async ({ browser, base, live }) => {
   const joy = await rect("#ph-joy");
   ok(joy.shown && joy.w >= 80 && joy.b > H * 0.6 && joy.x < W * 0.4, "a joystick in the thumb zone", joy);
   const zj = [await ev(() => LOS.mapView.map.getZoom())];
-  for (let i = 0; i < 4; i++) { await tap(joy.cx, joy.cy, 650); zj.push(await ev(() => LOS.mapView.map.getZoom())); }
+  for (let i = 0; i < 4; i++) { await tap(joy.cx, joy.cy, 900); zj.push(await ev(() => LOS.mapView.map.getZoom())); }
   ok(zj[1] - zj[0] > 1 && zj[2] - zj[1] > 1 && zj[3] - zj[2] > 1, "a tap on the joystick zooms in a step, three times", zj);
   ok(Math.abs(zj[4] - zj[0]) < 0.05, "the fourth tap returns to the zoom you started from", zj);
   const jc0 = await ev(() => LOS.mapView.map.getCenter().toArray());
@@ -472,7 +472,8 @@ T.run(async ({ browser, base, live }) => {
     await shot(`16-switched-${other}`);
   }
   await ev((d) => LOS.ui.switchTo(d), ui); await T.sleep(1200);
-  await p.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
+  // Same device, a wide window: changing isMobile / hasTouch would reload the page.
+  await p.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await T.sleep(1800);
   const desk = await ev(() => ({ form: document.documentElement.getAttribute("data-form"), ph: !!document.getElementById("ph-app"), desk: !!document.querySelector("#cl-title, #mo-app, #cx-app"), n: LOS.tray.listUrls().length, map: document.getElementById("map").getBoundingClientRect().width }));
   ok(desk.form === "desktop" && !desk.ph && desk.desk && desk.n === listN && desk.map > 600, "a wide window gets the desktop layout back, list kept", desk);

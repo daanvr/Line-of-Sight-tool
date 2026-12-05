@@ -21,6 +21,9 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => (window.performance ? performance.now() : Date.now());
+  /** When the finger went down or up, not when the page got round to it: a busy
+      page (a map drawing) must not turn a quick tap into a long press. */
+  const stamp = (e) => (e && e.timeStamp ? e.timeStamp : now());
 
   /** Listen with an AbortController; returns {on, off}. */
   function scope() {
@@ -68,7 +71,7 @@
 
     s.on(el, "pointerdown", (e) => {
       if (id !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
-      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = now(); moved = false; vx = vy = 0;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = stamp(e); moved = false; vx = vy = 0;
       try { el.setPointerCapture(id); } catch { /* not capturable */ }
       el.classList.add("on");
       e.preventDefault();
@@ -90,7 +93,7 @@
     });
     const end = (e) => {
       if (e.pointerId !== id) return;
-      const wasTap = !moved && now() - t0 < o.tapMs && e.type === "pointerup";
+      const wasTap = !moved && stamp(e) - t0 < o.tapMs && e.type === "pointerup";
       id = null; vx = vy = 0;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       setKnob(0, 0);
@@ -237,7 +240,7 @@
     let id = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, horiz = false, block = 0;
     s.on(el, "pointerdown", (e) => {
       if (id !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
-      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = now(); dx = 0; horiz = false;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = stamp(e); dx = 0; horiz = false;
     });
     s.on(el, "pointermove", (e) => {
       if (e.pointerId !== id) return;
@@ -256,7 +259,7 @@
       if (!horiz) return;
       block = now() + 400;
       if (e.type !== "pointerup") return;
-      const fast = now() - t0 < 700;
+      const fast = stamp(e) - t0 < 700;
       if (Math.abs(dx) > (fast ? 44 : 90)) (dx < 0 ? opts.left : opts.right)?.();
     };
     s.on(el, "pointerup", end);

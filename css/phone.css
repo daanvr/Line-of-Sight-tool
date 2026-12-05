@@ -86,11 +86,13 @@ html[data-form="phone"] body { overflow: hidden; overscroll-behavior: none; }
 #ph-app.w-zoombar #ph-navslot .mapboxgl-ctrl-zoom-in, #ph-app.w-zoombar #ph-navslot .mapboxgl-ctrl-zoom-out { display: none; }
 
 #ph-banner {
-  display: none; position: absolute; z-index: 5; left: 8px; right: 8px; top: calc(var(--ph-band-top) + 60px);
+  display: none; position: absolute; z-index: 5; left: 8px; right: 60px; top: calc(var(--ph-band-top) + 60px);
   flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.4;
   background: var(--surface-solid); color: var(--text); border: 1px solid var(--panel-border); border-left: 4px solid var(--edit); border-radius: var(--r-m); box-shadow: var(--shadow);
 }
 #ph-app.ph-tool #ph-banner { display: flex; }
+/* The banner says what the status line would say. */
+#ph-app.ph-tool #ph-status { display: none; }
 #ph-banner .ph-bb { display: flex; flex-wrap: wrap; gap: 8px; }
 #ph-status { position: absolute; z-index: 3; left: 112px; right: 60px; top: calc(var(--ph-band-top) + 10px); display: flex; justify-content: center; pointer-events: none; }
 #ph-tip {
@@ -161,7 +163,8 @@ html[data-form="phone"][data-ui] #status-text { display: -webkit-box; -webkit-li
 }
 .ph-b:disabled { opacity: .45; cursor: default; }
 .ph-b.go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-#ph-act .ph-place { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+/* The two place buttons: the symbol above the words, so "Camera here" fits a narrow phone. */
+#ph-act .ph-place { flex: 1 1 0; min-width: 0; padding: 4px 4px; flex-direction: column; gap: 1px; font-size: 12.5px; line-height: 1.15; min-height: 50px; }
 #ph-act .ph-place .ph-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ph-act .ph-place.cam { border-color: rgba(255, 255, 255, .6); }
 #ph-act .ph-place.obj { border-color: var(--obj); }
@@ -333,6 +336,8 @@ html[data-form="phone"][data-ui] #savefail .sfh-btns button, html[data-form="pho
 
 /* ---------- Shared pieces on a phone ---------- */
 html[data-form="phone"][data-ui] #preview, html[data-form="phone"][data-ui] #edge-arrow { display: none !important; }
+/* The pill that points at the selected photo belongs to the map: only on the Edit screen. */
+html[data-form="phone"][data-ph-screen]:not([data-ph-screen="edit"]) #sel-arrow { display: none !important; }
 html[data-form="phone"] .mapboxgl-ctrl-bottom-left, html[data-form="phone"] .mapboxgl-ctrl-bottom-right { bottom: var(--ph-band-bottom, 0px); }
 html[data-form="phone"] .mapboxgl-ctrl-top-right, html[data-form="phone"] .mapboxgl-ctrl-top-left { display: none; }
 /* Dialogs fill the screen; the gallery leaves the tab bar, it is a screen here. */
@@ -347,7 +352,10 @@ html[data-form="phone"][data-ui] .gclose { min-width: 44px; min-height: 44px; fo
 html[data-form="phone"][data-ui] #gallery .gtools { gap: 6px; }
 html[data-form="phone"][data-ui] #gallery .gseg button, html[data-form="phone"][data-ui] #gallery .gacts button, html[data-form="phone"][data-ui] #gallery .gtab,
 html[data-form="phone"][data-ui] .tk-bar button, html[data-form="phone"][data-ui] .tk-seg button { min-height: 40px; }
-html[data-form="phone"][data-ui] #gallery .ghint, html[data-form="phone"][data-ui] #help kbd { }
+/* Keys and hovering: not on a phone. */
+html[data-form="phone"][data-ui] #gallery .ghint { display: none; }
+html[data-form="phone"][data-ui] #editlist .ehead > span { font-size: 0; }
+html[data-form="phone"][data-ui] #editlist .ehead > span::after { content: "Edits: tap one to go there"; font-size: 13px; }
 html[data-form="phone"][data-ui] #help .hp-cols { display: block; }
 /* The intro lies over the photo, so the map and its buttons stay in view while you read. */
 html[data-form="phone"][data-ui] #coach { left: 10px; right: 10px; top: calc(var(--ph-headh, 0px) + 10px); bottom: auto; width: auto; max-width: none; z-index: 35; }

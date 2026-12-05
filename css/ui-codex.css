@@ -503,3 +503,5 @@ html[data-ui="codex"][data-form="phone"] #ph-zoom { border-radius: 2px; }
 html[data-ui="codex"][data-form="phone"] #ph-banner { border-left-color: var(--color-progressive, #36c); }
 html[data-ui="codex"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 12px 24px; }
 html[data-ui="codex"][data-form="phone"] #tray .thead { padding: 8px 12px 4px; }
+/* Toasts sit over the bottom of the map, above the two button rows. */
+html[data-ui="codex"][data-form="phone"] #cx-toasts { bottom: calc(var(--ph-tabs) + var(--ph-safe) + 132px); }

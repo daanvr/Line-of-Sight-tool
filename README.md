@@ -87,13 +87,15 @@ In every design:
 
 On a small screen (under 760 px wide, or a phone held sideways) every design switches to a
 phone layout, made for quick edits with one thumb. `?form=phone` or `?form=desktop` forces
-one or the other.
+one or the other. Classic only does so on a touch device: a narrow window with a mouse keeps
+its desktop layout.
 
 - **Five screens**, with a tab bar at the bottom: **Edit** (the selected photo on top, the
   map below), **Photo** (the photo large, pinch to zoom, its details), **List** (the
-  selection, minimal, with a *Needs work only* switch), **Gallery** (related photos) and
+  selection, minimal, with a *Needs work only* switch and an options button for filters,
+  hiding a photo and saving the list), **Gallery** (related photos) and
   **More** (find a place, add photos, map level and layers, the edits, touch controls,
-  settings, the design switch, help).
+  settings, sign in and out, the design switch, help).
 - **Crosshair**: a cross stays in the middle of the map; move the map under it and tap
   **Camera here** or **Subject here**.
 - **Hold and swipe**: press and hold on the map until a pin appears, then swipe **left for

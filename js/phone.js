@@ -130,6 +130,7 @@
           sw('data-pref="autoNext"', "Next photo once one is complete", "") +
           sw('data-pref="follow"', "Map follows the selected photo", "") +
           (opts.moreSettings || "") +
+          '<div class="ph-row" id="ph-account"></div>' +
         "</div>" +
         '<div class="ph-sec"><h3>Design</h3>' + LOS.ui.designSwitchHtml() + "</div>" +
         '<div class="ph-sec ph-links">' +
@@ -158,6 +159,7 @@
     screen = name;
     markScreen();
     if (name === "photo") LOS.inspector.render();
+    if (name === "more") renderAccount();
     if (name === "edit" || (opts.sheet && name === "list")) setTimeout(() => { layout(); LOS.mapView.map?.resize(); }, 0);
     LOS.ui.sync();
   }
@@ -287,6 +289,21 @@
     LOS.ui.sync();
   }
 
+  /** Wikimedia account: who is signed in, with the way in or out. */
+  let buttonFn = null, accountShown = null;
+  function renderAccount() {
+    if (!app) return;
+    const el = app.querySelector("#ph-account");
+    if (!el) return;
+    const B = buttonFn;
+    const inn = LOS.auth.hasSession();
+    accountShown = inn;
+    const name = LOS.auth.username();
+    el.innerHTML = inn
+      ? `<span class="ph-rt"><b>Signed in${name ? ` as ${U.escapeHtml(name)}` : ""}</b><i>Your edits are saved to Wikimedia Commons under this account.</i></span>${B("Sign out", { cmd: "auth.signout" })}`
+      : `<span class="ph-rt"><b>Not signed in</b><i>Saving needs a Wikimedia account. You are also asked when you save.</i></span>${B("Sign in", { cmd: "ph.signin", icon: "user" })}`;
+  }
+
   function renderCounts() {
     if (!app) return;
     const dirty = LOS.store.dirtyRecs().length;
@@ -305,6 +322,7 @@
   function mount(ctx, o) {
     opts = Object.assign({ defaults: { cross: true, hold: false, joy: false, zoombar: true } }, o);
     const B = opts.button || defaultButton;
+    buttonFn = B;
     const S = LOS.panel.sections, map = LOS.mapView.map;
     screen = "edit"; prevScreen = "edit"; shownUrl = null;
     app = ctx.add(document.body, ctx.el(shellHtml(B)));
@@ -371,6 +389,7 @@
         '<label class="ph-chip"><input type="checkbox" id="ph-todo"><span>Needs work only</span></label>' +
         B("Area", { cmd: "select.area", icon: "area", title: "Select photos in an area on the map" }) +
         B("Saved", { cmd: "lists.open", icon: "star", title: "Saved photo lists" }) +
+        B("", { cmd: "ph.listopts", icon: "filter", cls: "ph-opts", title: "More for this list: filters, hide a photo, save the list, open it in the Locator Tool", attrs: 'aria-label="List options"' }) +
       "</div>"), $("tray-items"));
     const todo = q("#ph-todo");
     todo.checked = ph.todo !== false;
@@ -427,6 +446,10 @@
       const w = ways();
       app.querySelectorAll("input[data-way]").forEach((el) => { el.checked = !!w[el.getAttribute("data-way")]; });
       renderCounts();
+      if (screen === "more") {
+        const inn = LOS.auth.hasSession();
+        if (inn !== accountShown) { accountShown = inn; renderAccount(); }
+      }
     };
     ["select:changed", "edit:changed", "tray:changed", "photos:loaded"].forEach((ev) => ctx.bus(ev, () => { renderStrip(); renderCounts(); }));
     ctx.bus("prefs:clutter", renderLevel);
@@ -486,6 +509,8 @@
 
     markScreen();
     ctx.cleanup(() => document.documentElement.removeAttribute("data-ph-screen"));
+    renderAccount();
+    ctx.bus("save:done", renderAccount);
     applyWays();
     renderStrip();
     renderLevel();
@@ -505,6 +530,8 @@
       label: "Phone: next map level", group: "Phone",
       run: () => { const i = LEVELS.indexOf(LOS.prefs.get("clutter")); LOS.ui.run("clutter.set", LEVELS[(i + 1) % LEVELS.length]); },
     });
+    C("ph.listopts", { label: "Phone: more for the list (filters, hide, save the list)", group: "Phone", run: () => { if (app) { app.classList.toggle("ph-listopts"); LOS.ui.sync(); } }, active: () => !!app && app.classList.contains("ph-listopts") });
+    C("ph.signin", { label: "Phone: sign in to Wikimedia", group: "Phone", run: () => { const p = LOS.auth.login(); if (p && p.then) p.then(renderAccount, renderAccount); } });
     C("ph.area.add", { label: "Phone: add a corner under the cross", group: "Phone", run: () => { if (app && LOS.select.isActive()) LOS.select.addPoint(crossLngLat()); } });
     C("ph.area.done", { label: "Phone: finish the area", group: "Phone", run: () => { if (LOS.select.isActive()) LOS.select.finish(); } });
   }

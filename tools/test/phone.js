@@ -152,8 +152,8 @@ T.run(async ({ browser, base, live }) => {
   }, kind);
   const crossShown = await ev(() => { const c = document.getElementById("ph-cross"); const r = c.getBoundingClientRect(); const m = document.getElementById("map").getBoundingClientRect(); return getComputedStyle(c).display !== "none" && Math.abs(r.left + r.width / 2 - (m.left + m.width / 2)) < 2; });
   ok(crossShown, "the cross is shown in the middle of the map");
-  const placeBtns = await ev(() => [...document.querySelectorAll("#ph-act .ph-place")].map((b) => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), b: Math.round(r.bottom), t: b.textContent.trim() }; }));
-  ok(placeBtns.length === 2 && placeBtns.every((b) => b.h >= 44 && b.w >= 100 && b.b <= tabs.y + 1) && /Camera/.test(placeBtns[0].t) && /Subject/.test(placeBtns[1].t), "two clear buttons, Camera here and Subject here, above the tab bar", placeBtns);
+  const placeBtns = await ev(() => [...document.querySelectorAll("#ph-act .ph-place")].map((b) => { const r = b.getBoundingClientRect(); const l = b.querySelector(".ph-l") || b; return { w: Math.round(r.width), h: Math.round(r.height), b: Math.round(r.bottom), t: b.textContent.trim(), cut: l.scrollWidth > l.clientWidth + 1 }; }));
+  ok(placeBtns.length === 2 && placeBtns.every((b) => b.h >= 44 && b.w >= 88 && !b.cut && b.b <= tabs.y + 1) && /Camera/.test(placeBtns[0].t) && /Subject/.test(placeBtns[1].t), "two clear buttons, Camera here and Subject here, above the tab bar", placeBtns);
   await tapEl('#ph-act [data-arg="camera"]', 160);
   const fxCam = await ev(() => !!document.querySelector(".fx.fx-camera"));
   await T.sleep(500);
@@ -319,6 +319,25 @@ T.run(async ({ browser, base, live }) => {
   await tapEl("#ph-todo", 500);
   const todoRows = await ev(() => ({ rows: document.querySelectorAll("#tray-items .titem").length, checked: document.getElementById("ph-todo").checked, allTodo: [...document.querySelectorAll("#tray-items .titem")].every((el) => { const r = LOS.store.get(el.getAttribute("data-url")); return !(r.cam && r.obj) || el.classList.contains("selected"); }) }));
   ok(todoRows.checked && todoRows.rows < 9 && todoRows.allTodo, "“Needs work only” leaves the photos that still miss a location", todoRows);
+  // The rest of the list's tools are one tap away.
+  await tapEl("#ph-s-list .ph-opts", 400);
+  const lo = await ev(() => ({
+    on: document.getElementById("ph-app").classList.contains("ph-listopts"),
+    shown: ["#tray-filter", "#tray .tactions", "#tray-items .titem .thide"].map((s) => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0; }),
+    acts: !!document.getElementById("tray-savelist") && !!document.getElementById("tray-locator"),
+  }));
+  ok(lo.on && lo.shown.every(Boolean) && lo.acts, "List options: the filters, hiding a photo, saving the list and the Locator Tool", lo);
+  await shot("06b-list-options");
+  const nBefore = await ev(() => LOS.tray.visibleUrls().length);
+  await tapEl("#tray-items .titem:not(.selected) .thide", 500);
+  const hid = await ev(() => ({ n: LOS.tray.visibleUrls().length, btn: getComputedStyle(document.getElementById("tray-hidden-btn")).display !== "none" }));
+  ok(hid.n === nBefore - 1 && hid.btn, "a photo can be hidden from the list, and the button to show hidden photos appears", { nBefore, hid });
+  await tapEl("#tray-hidden-btn", 500);
+  await tapEl('#tray-items .titem .thide[data-act="unhide"]', 500);
+  await ev(() => { const b = document.getElementById("tray-hidden-btn"); if (b && /active|on/.test(b.className)) b.click(); });
+  await T.sleep(300);
+  ok(await ev((n) => LOS.tray.visibleUrls().length === n, nBefore), "…and restored again", await ev(() => LOS.tray.visibleUrls().length));
+  await tapEl("#ph-s-list .ph-opts", 300);
   const rowPt = await ev(() => { const el = [...document.querySelectorAll("#tray-items .titem")].find((e) => !e.classList.contains("selected")); const t = el.querySelector(".tt").getBoundingClientRect(); return { x: t.left + 20, y: t.top + t.height / 2, u: el.getAttribute("data-url") }; });
   await tap(rowPt.x, rowPt.y, 700);
   ok(await ev((u) => LOS.tray.getSelectedUrl() === u && LOS.phone.screen() === "edit" && !document.getElementById("modal").classList.contains("show"), rowPt.u), "a tap on a row picks that photo and returns to the map");
@@ -377,6 +396,7 @@ T.run(async ({ browser, base, live }) => {
     designs: document.querySelectorAll('#ph-s-more [data-cmd="design.set"]').length,
     edits: document.querySelectorAll("#editlist .eitem").length,
   }));
+  ok(await ev(() => /Not signed in/.test(document.getElementById("ph-account").textContent) && !!document.querySelector('#ph-account [data-cmd="ph.signin"]')), "More: the Wikimedia account, with Sign in (not signed in here)");
   ok(more.screen === "more" && more.has.every(Boolean) && more.designs === 3 && more.edits >= 3, "More: place search, add photos, map levels and layers, the edits, touch controls, settings, the design switch, help, versions, wishes", more);
   await shot("10-more");
   // Every switch there can be reached and used with a finger.
@@ -421,8 +441,11 @@ T.run(async ({ browser, base, live }) => {
     LOS.auth.hasSession = () => true;
     LOS.auth.getToken = async () => "STUB-NOT-A-TOKEN";
     LOS.edit.updateEditUI();
-    LOS.phone.show("edit");
+    LOS.phone.show("more");
   });
+  await T.sleep(300);
+  ok(await ev(() => /Signed in/.test(document.getElementById("ph-account").textContent) && !!document.querySelector('#ph-account [data-cmd="auth.signout"]')), "with a (stubbed) session the account row offers Sign out");
+  await ev(() => LOS.phone.show("edit"));
   await T.sleep(500);
   const dirty0 = await ev(() => LOS.store.dirtyRecs().length);
   await tapEl("#ph-save", 700);

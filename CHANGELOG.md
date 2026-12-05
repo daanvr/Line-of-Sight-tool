@@ -28,7 +28,8 @@ next to the title to see this list and open an older version.
   three steps the fourth tap returns to the zoom you started from.
 - **Swipe the photo** for the next or previous one; a tap on a photo on the map
   selects it and never opens it big. On the Photo screen, pinch to zoom.
-- **List**: minimal rows, a *Needs work only* switch, *Area* and *Saved lists*.
+- **List**: minimal rows, a *Needs work only* switch, *Area*, *Saved lists*, and
+  an options button for the filters, hiding a photo and saving the list.
   **More**: find a place, add photos, the map level and layers, your edits,
   the four touch controls (each with a switch, remembered per design),
   settings, the design switch, help.
@@ -46,9 +47,10 @@ next to the title to see this list and open an older version.
     full-screen dialog.
 - A phone starts in the **Focus** map level (once; your choice afterwards), with
   one button on the map to step through the levels.
-- The desktop designs are unchanged. A narrow desktop window gets the phone
-  layout too; every control there also works with a mouse, and the keys keep
-  working.
+- The desktop designs are unchanged. In Modern and Codex a narrow desktop
+  window gets the phone layout too (every control there also works with a
+  mouse, and the keys keep working); Classic keeps its desktop layout in a
+  narrow window unless the device has a touch screen.
 - Tested with touch emulation in a headless browser only, not yet on a real
   phone.
 

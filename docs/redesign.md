@@ -265,7 +265,7 @@ On a phone the job is smaller: quick edits to a handful of photos, one thumb, no
 
 **One phone layout, shared; three characters.** `js/phone.js` builds the phone layout once (`LOS.phone.mount(ctx, opts)`), from the same shared components as the desktop (the list, the inspector, the edit bar, the edit list, the map settings, the dialogs), and `js/touch.js` holds the touch controls. Each design calls it from its own `mount` with its options (which controls are on, its labels, its button markup, a header or not, the list as a sheet or a screen) and styles it in its own sheet. A design is still a layout and a way of working: the three differ in which controls carry the work and where they sit, not only in colour.
 
-A phone layout is used when the window is under 760 px wide or its short side is under 560 px (a phone held sideways); `?form=phone` and `?form=desktop` force it. It follows the size, not the pointer, so a narrow desktop window gets it too: every control therefore also works with a mouse, and the keys keep working. When the size crosses the limit the design is mounted again in the other form; the list and unsaved edits stay.
+A phone layout is used when the window is under 760 px wide or its short side is under 560 px (a phone held sideways); `?form=phone` and `?form=desktop` force it. In Classic it also takes a touch device (see below). Every control works with a mouse as well as a finger, and the keys keep working. When the size crosses the limit the design is mounted again in the other form; the list and unsaved edits stay.
 
 **Screens** instead of panels, with a tab bar at the bottom, in the thumb zone:
 
@@ -273,9 +273,9 @@ A phone layout is used when the window is under 760 px wide or its short side is
 | --- | --- |
 | **Edit** (default) | The selected photo on top (you only look at it): thumbnail, title, position in the list, a chip for each of the two locations. The map below (you touch it). Swipe the photo left or right for the next or previous photo; a tap on it opens the Photo screen. Undo, the two place buttons and Save at the bottom. |
 | **Photo** | The inspector: the photo large (pinch to zoom, drag when zoomed, tap to zoom back), its two locations, distance and direction, previous / next, related photos, Commons. |
-| **List** | The selection, minimal: thumbnail, title, the two status badges; a *Needs work only* switch, *Area* and *Saved lists*. A tap on a row selects it and returns to Edit. |
+| **List** | The selection, minimal: thumbnail, title, the two status badges; a *Needs work only* switch (on by default), *Area*, *Saved lists*, and an options button for the rest (filters, hide a photo, save the list, Locator Tool). A tap on a row selects it and returns to Edit. |
 | **Gallery** | Related photos of the selected photo; the tab bar stays. |
-| **More** | Find a place; add photos (select an area, saved lists, empty the list); map (level, interaction in Quiet, basemap and layers, filters); the edits (edit bar, failed saves, edit list); touch controls; settings; the design switch; how it works, keys, what's new, wishes. |
+| **More** | Find a place; add photos (select an area, saved lists, empty the list); map (level, interaction in Quiet, basemap and layers, filters); the edits (edit bar, failed saves, edit list); touch controls; settings and the Wikimedia account (sign in, sign out); the design switch; how it works, keys, what's new, wishes. |
 
 A tool that needs the map (placing from the Photo screen or with `Q` / `E`, selecting an area) switches to Edit and shows a **banner** in place of the action row, in the thumb zone, with the instruction and its buttons: *Place here* (at the cross) and *Cancel*; for an area *Add corner* (at the cross), *Finish* and *Cancel*. Taps on the map work too. Edit mode that a placement switched on is switched off again when it is done, so nothing stays draggable behind your back (dragging a point needs a mouse anyway; with a finger you place again).
 
@@ -295,7 +295,11 @@ A tool that needs the map (placing from the Photo screen or with `Q` / `E`, sele
 
 The first-time intro has its own phone text per design (remembered apart from the desktop intro).
 
-**Not built, or different from the plan**: the *Needs work only* filter is a switch that starts off and is not remembered, so a list never hides photos unless you asked for it in this visit; the joystick's fourth tap returns the zoom, not the map position. Hover preview and the edge arrow do not exist on a phone (there is no hover).
+**Reachable on a phone, and where**: sign in and out (More, Settings; saving asks too), filters of the list, hiding and restoring a photo, saving the list to Commons and the Locator Tool (the options button on the List screen), saved lists, wishes, versions, the intro and the keys overview (More), the edit list, autosave and failed saves (More, Edits), basemap, layers and map filters (More, Map), place search (More), the big photo viewer (the photo on the Photo screen).
+
+**Not on a phone, or different from the plan**: the right-click menus (a spot's links to other maps and its coordinates; a photo's categories and "add to the list") have no touch equivalent yet. There is no hover, so no hover preview, no edge arrow for a hovered photo and no `H` peek. Dragging an existing point needs a mouse; with a finger you place it again. The keys work when a keyboard is attached, and Modern's command palette with them. The joystick's fourth tap returns the zoom, not the map position. *Needs work only* is on by default and remembered, as planned; the switch is at the top of the List screen.
+
+**Phone or desktop**: Modern and Codex switch by size alone, so a narrow desktop window gets their phone layout too (every control there works with a mouse). Classic also asks for a touch device: a narrow window with a mouse keeps Classic's desktop layout, as in 1.5.0.
 
 **Tested with touch emulation only** (headless Chrome with a phone-sized viewport that reports touch, at 390×844, 360×740 and 844×390): not on a real phone. Unknown until someone tries: the safe areas around a notch and the home bar, the browser's own bars changing the height, real finger sizes, and performance.
 

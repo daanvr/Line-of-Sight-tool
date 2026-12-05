@@ -88,7 +88,8 @@
   function mount(id) {
     if (!designs[id]) id = "classic";
     document.documentElement.setAttribute("data-ui", id);
-    document.documentElement.setAttribute("data-form", isPhone() ? "phone" : "desktop");
+    phone = phoneFor(id);
+    document.documentElement.setAttribute("data-form", phone ? "phone" : "desktop");
     ctx = makeCtx();
     active = designs[id];
     activeId = id;
@@ -136,15 +137,29 @@
   }
 
   // ---- Phone or desktop -----------------------------------------------------------------
-  /** A phone layout: narrow screen, or ?form=phone to force it (and
-      ?form=desktop to refuse it). Re-evaluated on resize. */
-  function isPhone() {
+  /** Would this design get its phone layout now? A small screen: narrow, or
+      a short side under 560 px (a phone held sideways). ?form=phone forces it,
+      ?form=desktop refuses it. A design can ask for a touch device as well
+      (`phoneNeedsTouch`): Classic does, because its desktop layout in a narrow
+      window is what 1.5.0 users know, and a mouse user must keep it. */
+  function phoneFor(id) {
     let forced = null;
     try { forced = new URLSearchParams(location.search).get("form"); } catch { /* ignore */ }
     if (forced === "phone") return true;
     if (forced === "desktop") return false;
-    return Math.min(window.innerWidth, window.innerHeight) < 560 || window.innerWidth < 760;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 560 || window.innerWidth < 760;
+    if (!small) return false;
+    const d = designs[id];
+    return d && d.phoneNeedsTouch ? touchDevice() : true;
   }
+  function touchDevice() {
+    try {
+      return (navigator.maxTouchPoints || 0) > 0 || !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    } catch { return false; }
+  }
+  /** Is the phone layout the one in use (decided when the design was mounted). */
+  let phone = false;
+  function isPhone() { return phone; }
 
   // ---- Commands ---------------------------------------------------------------------------
   /** Register a command: {run(arg, el), active?(arg), label, key, group}. */
@@ -327,7 +342,7 @@
     cmd("follow.toggle", { label: "Map follows the selected photo", group: "Settings", run: () => LOS.locate.setFollow(!LOS.settings.follow), active: () => LOS.settings.follow });
     cmd("autonext.toggle", { label: "Go to the next photo once one is complete", group: "Settings", run: () => P.toggle("autoNext"), active: () => P.get("autoNext") });
     cmd("design.set", { label: "Design", group: "Settings", run: (a) => switchTo(a), active: (a) => a === activeId });
-    cmd("auth.signout", { label: "Sign out", group: "Settings", run: () => document.getElementById("auth-btn")?.click() });
+    cmd("auth.signout", { label: "Sign out", group: "Settings", run: () => { document.getElementById("auth-btn")?.click(); setTimeout(() => LOS.bus.emit("ui:sync"), 50); } });
   }
 
   function init() {
@@ -363,11 +378,8 @@
       .forEach((ev) => LOS.bus.on(ev, sync));
 
     // Phone ⇄ desktop when the window crosses the line (rotation, resize).
-    let form = isPhone();
     window.addEventListener("resize", LOS.util.debounce(() => {
-      const now = isPhone();
-      if (now === form) return;
-      form = now;
+      if (phoneFor(activeId) === phone) return;
       const id = activeId;
       unmount();
       mount(id);

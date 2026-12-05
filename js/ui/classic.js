@@ -171,6 +171,9 @@
   }
 
   LOS.ui.register("classic", {
+    // A narrow window with a mouse keeps the desktop layout (1.5.0 behaviour);
+    // the phone layout is for touch devices.
+    phoneNeedsTouch: true,
     summary: "A full-screen map with floating panels. Click a photo on the map to open it big; the photo list is on the right, tools bottom left, map buttons top right.",
     mount,
     insets() {

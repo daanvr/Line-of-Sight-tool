@@ -55,7 +55,7 @@ See section 9 of the design document. Added while working:
 Phase 4 (phones):
 
 - **One phone layout, three characters.** `js/phone.js` builds the phone layout once from the shared components; each design mounts it with its own options (which touch controls are on, labels, button markup, header, list as sheet) and styles it in its own sheet. Forking it three times would have tripled the gesture and screen code for no gain; the designs still differ in which controls carry the work and where things sit.
-- **Phone or desktop follows the window size** (under 760 px wide, or a short side under 560 px), not the pointer: a pointer query says nothing reliable on hybrids, and a narrow desktop window needs a layout that fits too. So every phone control also works with a mouse (pointer events), and the keys keep working.
+- **Phone or desktop follows the window size** (under 760 px wide, or a short side under 560 px) in Modern and Codex: their desktop layouts do not fit a narrow window, so a narrow desktop window gets the phone layout, and every phone control also works with a mouse (pointer events). **Classic also asks for a touch device** (`phoneNeedsTouch`): its desktop layout in a narrow window is what 1.5.0 users know, and a mouse user must not lose it (hover preview, click opens big, the full list).
 - **All four touch controls exist in every design**, each with a switch under More, stored per design (`prefs.phone[design]`). Defaults: Classic crosshair + zoom bar; Modern hold-and-swipe + joystick + zoom bar; Codex crosshair + zoom bar.
 - **The crosshair places at where the cross is drawn** (its screen position, unprojected), so it is exact when the photo and the buttons cover part of the map (Classic).
 - **Hold and swipe places where the hold began**, not where the finger ends; the map's own gestures are switched off for the length of the gesture; the long-press menu and the click after it are swallowed. The gesture confirms which point was placed by itself, so it does not depend on the rewards switch.
@@ -65,7 +65,8 @@ Phase 4 (phones):
 - **Edit mode goes off again after a placement on a phone** unless you switched it on yourself; in Classic on the desktop it stays on (1.5.0 behaviour).
 - **A tap on a photo selects it in every design on a phone** (Classic's "click opens big" would hide the map on a small screen); the Photo screen and its tab open it.
 - **Focus is set once**, the first time the tool runs on a phone; after that the level is the user's setting, shared with the desktop.
-- **"Needs work only"** is a switch on the List screen that starts off and is not remembered, instead of on by default as sketched: a list that hides photos should be something you asked for.
+- **"Needs work only"** is a switch at the top of the List screen, on by default and remembered (`prefs.phone.todo`), as sketched; it is switched off again when the phone layout is left, so the desktop list is never filtered without a visible control.
+- **The rest of the list's tools** (the filter rows, hiding a photo, saving the list, the Locator Tool) sit behind one options button on the List screen, so the list stays minimal. Sign in and sign out are a row under More.
 - **Held sideways** every design puts the photo and the buttons beside the map (Classic too, where upright they float over it).
 - The list's close button on a phone only leaves the List screen; emptying the list is a separate button under More, so a mis-tap cannot throw the list away.
 

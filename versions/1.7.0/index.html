@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Line of Sight — Wikimedia Commons photo viewer</title>
+
+  <!-- Mapbox GL JS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"></script>
+  <!-- Geocoder (search box) -->
+  <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.css" type="text/css" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.min.js"></script>
+
+  <!-- Every photo comes from these two hosts — open the connections before the
+       first image is requested (thumbs load from upload.wikimedia.org; the API
+       and the Special:FilePath fallback live on commons.wikimedia.org). -->
+  <link rel="preconnect" href="https://upload.wikimedia.org" />
+  <link rel="preconnect" href="https://commons.wikimedia.org" />
+  <link rel="preconnect" href="https://commons.wikimedia.org" crossorigin />
+
+  <!-- Which of the three designs (classic · modern · codex)? A ?ui= link wins
+       over the stored choice; Classic is the default. Set before the first
+       paint so the right stylesheet rules apply from the start. -->
+  <script>
+    (function () {
+      var ok = ["classic", "modern", "codex"], ui = null;
+      try { ui = new URLSearchParams(location.search).get("ui"); } catch (e) {}
+      if (ok.indexOf(ui) < 0) {
+        try { ui = (JSON.parse(localStorage.getItem("los-prefs-v3") || "{}") || {}).design; } catch (e) { ui = null; }
+      }
+      if (ok.indexOf(ui) < 0) ui = "classic";
+      document.documentElement.setAttribute("data-ui", ui);
+    })();
+  </script>
+
+  <!-- Shared components + tokens, then one sheet per design (each scoped to
+       html[data-ui="…"]). -->
+  <link rel="stylesheet" href="css/app.css?v=1.7.0" />
+  <link rel="stylesheet" href="css/ui-classic.css?v=1.7.0" />
+  <link rel="stylesheet" href="css/ui-modern.css?v=1.7.0" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Shared components. Each is owned by one core module and keeps its id;
+       the active design (js/ui/*.js) moves them into its own layout. -->
+  <div id="status"><span class="spinner"></span><span id="status-text">Move the map to load photos…</span></div>
+
+  <div id="ctxmenu"></div>
+
+  <div id="editbar">
+    <button class="ico" id="edit-toggle" title="Toggle edit mode (⇧E)">✎</button>
+    <button class="ico" id="edit-undo" title="Undo (⌘Z)" disabled>↶</button>
+    <div class="count"><span id="edit-count">0 edits</span><span class="remind" id="edit-remind"></span></div>
+    <button class="ico" id="edit-redo" title="Redo (⇧⌘Z)" disabled>↷</button>
+    <button class="ico" id="edit-list-btn" title="Show the edit list">☰</button>
+    <label class="show-edits" title="Show all edits on the map (original → new)"><input type="checkbox" id="edit-show" checked>edits</label>
+    <label class="autosave" id="autosave" title="Save a photo automatically once it has had no new edits for this long: only the end result is saved, as one edit. Needs a sign-in (click Save once)."><input type="checkbox" id="autosave-on">auto<select id="autosave-delay" aria-label="Autosave cooldown"></select></label>
+    <button id="save-btn" disabled>Save</button>
+    <button id="retry-btn" title="Retry the failed save">Try again</button>
+    <button id="fail-btn" style="display:none">⚠ failed</button>
+    <button class="ico" id="auth-btn" style="display:none" title="Sign out">👤</button>
+    <span class="note" id="edit-note"></span>
+  </div>
+
+  <div id="savefail">
+    <div class="ehead"><span>Failed saves: redo by hand, or retry</span>
+      <span class="sfh-btns"><button id="savefail-copyall" title="Copy every entry as text (file links + coordinates)">copy all</button><button id="savefail-clear" title="Empty this list">clear</button><button id="savefail-close" aria-label="Close">×</button></span></div>
+    <div class="eitems" id="savefail-items"></div>
+  </div>
+
+  <div id="editlist">
+    <div class="ehead"><span>Edits — hover to preview · click to go</span><button id="editlist-close" aria-label="Close">×</button></div>
+    <div class="eopts" id="editlist-opts"></div>
+    <div class="eitems" id="editlist-items"></div>
+  </div>
+
+  <div id="tray">
+    <div class="thead"><span id="tray-count">0 photos</span>
+      <div class="thbtns">
+        <button id="tray-locate" title="Show the selected photo on the map (F)">⌖</button>
+        <button id="tray-gallery" title="Related photos for the selected photo (gallery)">▦</button>
+        <button id="tray-hidden-btn" title="Show hidden photos">👁</button>
+        <button id="tray-close" aria-label="Close">×</button>
+      </div>
+    </div>
+    <div id="tray-cats">
+      <input id="cat-search" type="text" placeholder="＋ Add photos from a category…" autocomplete="off" spellcheck="false">
+      <div id="cat-results"></div>
+    </div>
+    <div class="tprog" id="tray-progress" title="Photos in the list that have both a camera and a subject location"><div class="tprog-bar"><i></i></div><span class="tprog-txt"></span></div>
+    <div class="tactions"><button id="tray-locator">Open all in Locator Tool ↗</button><button id="tray-savelist" title="Save this photo list under a title to your user space on Commons, to come back to later">★ Save list to Commons…</button></div>
+    <div id="tray-filter"></div>
+    <div class="titems" id="tray-items"></div>
+  </div>
+
+  <div id="edge-arrow"><span class="ea-glyph">➤</span><span class="ea-dist"></span></div>
+  <div id="sel-arrow" title="The selected photo is this way — click to fly there (F)"><span class="sa-glyph">➤</span><span class="sa-dist"></span></div>
+
+  <div id="preview">
+    <img id="preview-img" alt="" decoding="async" fetchpriority="high" />
+    <div class="cap" id="preview-cap"></div>
+  </div>
+
+  <div id="modal">
+    <div class="frame">
+      <button class="close" id="modal-close" aria-label="Close">×</button>
+      <div class="zoomwrap" id="zoomwrap">
+        <img id="modal-img" alt="" decoding="async" fetchpriority="high" />
+        <div id="zoom-layer"></div>
+        <div id="zoom-hint"></div>
+      </div>
+      <div class="meta" id="modal-meta"></div>
+    </div>
+  </div>
+
+  <!-- Gallery: related photos to pick from (js/gallery.js). -->
+  <div id="gallery">
+    <div class="gbox">
+      <div class="ghead"><div class="gtitle" id="g-title">Gallery</div><button class="gclose" id="g-close" aria-label="Close">×</button></div>
+      <div class="gtabs" id="g-tabs"></div>
+      <div class="gsub" id="g-sub"></div>
+      <div class="gtools" id="g-tools"></div>
+      <div class="ggrid" id="g-grid"></div>
+      <div class="gfoot" id="g-foot"></div>
+    </div>
+  </div>
+
+  <!-- Wishes & feedback (js/tickets.js). -->
+  <div id="tickets">
+    <div class="tkbox">
+      <div class="tk-head"><b>💡 Wishes &amp; feedback</b><button class="gclose" id="tk-close" aria-label="Close">×</button></div>
+      <div class="tk-body" id="tk-body"></div>
+    </div>
+  </div>
+
+  <!-- Saved photo lists (js/lists.js). -->
+  <div id="lists">
+    <div class="tkbox">
+      <div class="tk-head"><b>★ Saved photo lists</b><button class="gclose" id="ls-close" aria-label="Close">×</button></div>
+      <div class="tk-body" id="ls-body"></div>
+    </div>
+  </div>
+
+  <!-- Version badge, what's new / older versions, update notice (js/versionui.js). -->
+  <div id="ver-notice"></div>
+  <div id="verpanel">
+    <div class="vbox">
+      <div class="tk-head"><b>Versions · what's new</b><button class="gclose" id="ver-close" aria-label="Close">×</button></div>
+      <div class="ver-body" id="ver-body"></div>
+    </div>
+  </div>
+
+  <!-- Toasts (js/ui.js) and the parking place for components no design has
+       placed yet: the version badge, the session chip, the map settings. -->
+  <div id="toasts" aria-live="polite"></div>
+  <div id="pool" hidden>
+    <button id="ver-badge"></button>
+    <button id="game-chip" type="button" data-pop="pop-game" title="This session: points placed · photos completed"></button>
+    <div id="pop-game" class="pop"></div>
+  </div>
+
+  <!-- Local, git-ignored dev override: window.LOS_OAUTH = { accessToken: "…" }
+       skips the sign-in flow entirely; { clientId: "…" } swaps in a dev OAuth
+       client (e.g. one with a localhost callback). Missing file is fine —
+       users sign in through the normal OAuth flow instead. -->
+
+  <!-- App modules (classic scripts so file:// still works — no build step).
+       util/config/status first, main.js last; everything else talks through
+       the LOS namespace at call time, so relative order barely matters. -->
+  <script src="js/util.js?v=1.7.0"></script>
+  <script src="js/bus.js?v=1.7.0"></script>
+  <script src="js/prefs.js?v=1.7.0"></script>
+  <script src="js/version.js?v=1.7.0"></script>
+  <script src="js/config.js?v=1.7.0"></script>
+  <script src="js/status.js?v=1.7.0"></script>
+  <script src="js/images.js?v=1.7.0"></script>
+  <script src="js/api.js?v=1.7.0"></script>
+  <script src="js/store.js?v=1.7.0"></script>
+  <script src="js/persist.js?v=1.7.0"></script>
+  <script src="js/history.js?v=1.7.0"></script>
+  <script src="js/geoneed.js?v=1.7.0"></script>
+  <script src="js/viewer.js?v=1.7.0"></script>
+  <script src="js/tray.js?v=1.7.0"></script>
+  <script src="js/locate.js?v=1.7.0"></script>
+  <script src="js/categories.js?v=1.7.0"></script>
+  <script src="js/gallery.js?v=1.7.0"></script>
+  <script src="js/select.js?v=1.7.0"></script>
+  <script src="js/edit.js?v=1.7.0"></script>
+  <script src="js/auth.js?v=1.7.0"></script>
+  <script src="js/save.js?v=1.7.0"></script>
+  <script src="js/autosave.js?v=1.7.0"></script>
+  <script src="js/savelog.js?v=1.7.0"></script>
+  <script src="js/tickets.js?v=1.7.0"></script>
+  <script src="js/lists.js?v=1.7.0"></script>
+  <script src="js/versionui.js?v=1.7.0"></script>
+  <script src="js/ctxmenu.js?v=1.7.0"></script>
+  <script src="js/panel.js?v=1.7.0"></script>
+  <script src="js/map.js?v=1.7.0"></script>
+  <script src="js/keys.js?v=1.7.0"></script>
+  <script src="js/game.js?v=1.7.0"></script>
+  <script src="js/help.js?v=1.7.0"></script>
+  <script src="js/inspector.js?v=1.7.0"></script>
+  <script src="js/ui.js?v=1.7.0"></script>
+  <script src="js/ui/classic.js?v=1.7.0"></script>
+  <script src="js/ui/modern.js?v=1.7.0"></script>
+  <script src="js/main.js?v=1.7.0"></script>
+</body>
+</html>

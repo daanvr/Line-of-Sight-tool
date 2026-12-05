@@ -8,8 +8,8 @@ What is done, what is next, and the decisions taken. A later session can continu
 | --- | --- | --- | --- |
 | 0 | Design document | done | (no release) |
 | 1 | Shared core, clutter levels, hover switch, gamification, Classic fixes | done | 1.6.0 |
-| 2 | Modern | next | 1.7.0 |
-| 3 | Codex | to do | 1.8.0 |
+| 2 | Modern | done | 1.7.0 |
+| 3 | Codex | next | 1.8.0 |
 | 4 | Phones, all three | to do | 1.9.0 |
 
 ## How to test on this machine
@@ -37,7 +37,15 @@ See section 9 of the design document. Added while working:
 - Classic keeps Esc closing an empty-selection list (1.5.0 behaviour); that is a design policy (`escList`), so Modern and Codex can keep the list docked.
 - The "edits" and "auto" (autosave) switches moved from the edit bar into the edit list's options row in Classic: rarely changed, and the bar must stay short.
 
+- Modern's queue keeps the shared list's two filter rows (camera, subject) instead of the single chip row sketched in the design document: the shared filter is one component, and the rows say more.
+- Modern: dialogs (gallery, wishes, lists, versions) cover the map and the inspector but leave the rail and the queue visible, so the list stays in view while you pick photos.
+- Modern: tools are modes. Edit mode that a placement (`Q` / `E`) switched on is switched off again after the click, so Browse never leaves you able to drag a point by accident. Edit mode you chose yourself (`M`, `⇧E`) stays.
+- Modern, narrow map column (both docks open in a window under about 1250 px): the status line hides first, then the search folds to its icon and opens on focus. Computed in `js/ui/modern.js` (`tight`, `tighter`), because it depends on which docks are open.
+- Modern on a phone-sized window, until phase 4: the docks start closed and lie over the map when opened.
+- `js/inspector.js` is a shared component (the selected photo as a docked panel), built once and placed by Modern and Codex; a design passes class names for its buttons.
+
 ## Log
 
 - 2026-12-05: brief committed; test harness written and gated (renderer: SwiftShader); 1.5.0 baseline screenshots taken; Codex 2.8.0 packages inspected (tokens as CSS custom properties, component CSS with CSS-only classes, icons as SVG path strings; licences GPL-2.0+ and MIT); design document written.
 - 2026-12-05: phase 1 built and released as 1.6.0. Tested with `states.js`, `features.js` (47 checks) and `regress.js` (46 checks) on Classic at 1440×900 and 1100×720, peeks at 1000×700, 820×1100 and 390×800, boot from `file://`. Saving only with stubs. Phone layout of Classic is not designed yet (phase 4): at 390 px it is usable but crowded, no worse than 1.5.0.
+- 2026-12-05: phase 2 built and released as 1.7.0 (Modern). Tested with `features.js` on Modern (62 checks) at 1440×900 and 1100×720, `regress.js` on Modern (45 checks), `states.js` on Modern at both sizes with the screenshots reviewed, and Classic again after the core changes: `features.js` 49 checks, `regress.js` 46 checks. Saving only with stubs.

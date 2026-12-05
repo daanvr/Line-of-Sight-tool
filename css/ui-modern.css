@@ -92,7 +92,7 @@ html[data-ui="modern"] body { overflow: hidden; font-size: 12.5px; }
 #mo-app.tighter #mo-top { gap: 8px; }
 #mo-app.tighter #mo-top .mo-search { flex: 0 0 32px; min-width: 32px; height: 32px; position: relative; }
 #mo-app.tighter .mapboxgl-ctrl-geocoder { position: absolute; left: 0; top: 0; width: 32px; transition: width .12s ease; }
-#mo-app.tighter .mapboxgl-ctrl-geocoder:focus-within { width: 240px; max-width: 240px; z-index: 5; }
+#mo-app.tighter .mapboxgl-ctrl-geocoder:focus-within { width: 240px; max-width: 240px; z-index: 5; background: var(--surface-solid); }
 #mo-app.tighter #editbar .count .remind { display: none; }
 #mo-app.tighter #editbar .count { min-width: 0; }
 #mo-top .mo-right { display: flex; align-items: center; gap: 8px; flex: none; position: static; }

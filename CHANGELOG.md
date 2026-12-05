@@ -51,6 +51,9 @@ next to the title to see this list and open an older version.
   window gets the phone layout too (every control there also works with a
   mouse, and the keys keep working); Classic keeps its desktop layout in a
   narrow window unless the device has a touch screen.
+- Fixed in every design: switching the map level to or from Quiet at the
+  moment a photo was selected or hovered could make the map library throw an
+  error for a frame or two ("this.expression.evaluate is not a function").
 - Tested with touch emulation in a headless browser only, not yet on a real
   phone.
 

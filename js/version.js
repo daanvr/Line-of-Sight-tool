@@ -25,6 +25,7 @@
         "Swipe the photo for the next or previous one; a tap on a photo on the map selects it. On the Photo screen, pinch to zoom.",
         "Each touch control has a switch under More, remembered per design. Classic: crosshair and floating panels over a full-screen map. Modern: gestures first, fewest buttons. Codex: labelled buttons and the review before publishing.",
         "A phone starts in the Focus map level. The desktop designs are unchanged.",
+        "Fixed in every design: switching the map level to or from Quiet could make the map throw an error for a moment.",
         "Tested with touch emulation only, not yet on a real phone.",
       ],
     },

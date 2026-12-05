@@ -484,8 +484,12 @@
     const c = LOS.settings.layers[id];
     const quiet = clutter() === "quiet";
     // Quiet level: a size for the photo being worked on (selected, hovered,
-    // unsaved) and a much smaller one for the rest.
-    const q = (full, k) => (quiet ? ["case", ["any", SEL, HOV, EDITED], full, full * k] : full);
+    // unsaved) and a much smaller one for the rest. The expression has the
+    // same shape in every level (in the others both branches give `full`):
+    // a property that flips between plain and feature-state driven when the
+    // level changes races Mapbox's feature-state refresh, as with the opacity
+    // below ("this.expression.evaluate is not a function").
+    const q = (full, k) => ["case", ["any", SEL, HOV, EDITED], full, quiet ? full * k : full];
     map.setLayoutProperty(id, "visibility", c.visible ? "visible" : "none");
     if (id === "cones") {
       map.setPaintProperty("cones", "fill-color", c.ramp ? ["get", "color"] : c.color);
@@ -503,7 +507,7 @@
       map.setPaintProperty("cameras", "circle-color", c.color);
       map.setPaintProperty("cameras", "circle-stroke-color", c.color);
       map.setPaintProperty("cameras", "circle-radius", ["interpolate", ["linear"], ["zoom"], 10, q(c.size * 0.6, QUIET.size), 18, q(c.size, QUIET.size)]);
-      map.setPaintProperty("cameras", "circle-stroke-width", ["case", SEL, 3, quiet ? ["case", ["any", HOV, EDITED], 1.5, 0.75] : 1.5]);
+      map.setPaintProperty("cameras", "circle-stroke-width", ["case", SEL, 3, ["case", ["any", HOV, EDITED], 1.5, quiet ? 0.75 : 1.5]]);
     }
     applyOpacity(id);
   }

@@ -313,13 +313,15 @@ T.run(async ({ browser, base, live }) => {
   // ---- Design switch ---------------------------------------------------------------------------
   const others = await ev(() => LOS.ui.DESIGNS.map((d) => ({ id: d.id, ok: LOS.ui.available(d.id) })));
   for (const d of others.filter((d) => d.id !== ui)) {
+    const was = await ev(() => ({ ui: LOS.ui.current(), sel: LOS.tray.getSelectedUrl(), n: LOS.tray.visibleUrls().length }));
     await ev((id) => LOS.ui.run("design.set", id), d.id); await T.sleep(1500);
     if (d.ok) {
       ok(await ev((id) => LOS.ui.current() === id && new URLSearchParams(location.search).get("ui") === (id === "classic" ? null : id), d.id), `live switch to ${d.id} (URL follows)`);
-      ok(await ev((u) => LOS.tray.isOpen() && LOS.tray.getSelectedUrl() === u, todo), "…the list and the selection survive the switch");
+      ok(await ev((w) => LOS.tray.isOpen() && LOS.tray.getSelectedUrl() === w.sel && LOS.tray.visibleUrls().length === w.n, was), "…the list and the selection survive the switch");
+      ok(p._errors.filter((e) => !/favicon/.test(e)).length === 0, "…without errors", p._errors);
       await shot(`15-switched-to-${d.id}`);
     } else {
-      ok(await ev((u) => LOS.ui.current() === u, ui), `${d.id} is not released yet: the switch says so and stays`);
+      ok(await ev((u) => LOS.ui.current() === u, was.ui), `${d.id} is not released yet: the switch says so and stays`);
     }
   }
   await ev((u) => LOS.ui.run("design.set", u), ui); await T.sleep(1200);

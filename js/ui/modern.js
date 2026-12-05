@@ -236,6 +236,16 @@
         `<button type="button" class="mo-big" data-cmd="lists.open">${I("star")} Open a saved list</button>` +
         "<span>…or search a category below.</span></div>"), $("tray-cats"));
     ctx.attr($("cat-search"), "placeholder", "Add photos from a category…");
+    // This design's icons on the shared buttons (put back on unmount).
+    const glyph = (el, name) => {
+      if (!el) return;
+      const old = el.innerHTML;
+      el.innerHTML = I(name);
+      ctx.cleanup(() => { el.innerHTML = old; });
+    };
+    glyph($("tray-locate"), "locate"); glyph($("tray-gallery"), "gallery"); glyph($("tray-hidden-btn"), "eye");
+    glyph($("edit-undo"), "undo"); glyph($("edit-redo"), "redo"); glyph($("edit-list-btn"), "list");
+    glyph($("auth-btn"), "user"); glyph($("modal-close"), "close");
 
     // ---- Top bar ------------------------------------------------------------------------------------
     const topRight = app.querySelector(".mo-right");

@@ -175,7 +175,7 @@
     const c = app.querySelector("#ph-cross").getBoundingClientRect();
     const m = $("map").getBoundingClientRect();
     // The cross is not drawn (its control is off): where it would be.
-    if (!c.width) return [m.width / 2, band.top + (m.height - band.top - band.bottom) / 2];
+    if (!c.width) return [m.width / 2, band.top + (m.height - band.top - band.cross) / 2];
     return [c.left + c.width / 2 - m.left, c.top + c.height / 2 - m.top];
   }
   const crossLngLat = () => LOS.mapView.map.unproject(crossPoint());
@@ -204,7 +204,7 @@
 
   /** The map may lie under the photo and the buttons (Classic): the cross sits
       in the middle of what is left, and the map module gets the same insets. */
-  let band = { top: 0, bottom: 0 };
+  let band = { top: 0, bottom: 0, cross: 0 };
   function layout() {
     if (!app) return;
     const m = app.querySelector("#ph-map").getBoundingClientRect();
@@ -216,12 +216,17 @@
       return r.height && r.bottom > m.top && r.top < m.bottom && over > m.width * 0.5 ? r : null;
     };
     const s = under(app.querySelector("#ph-strip")), a = under(app.querySelector("#ph-act")), b = under(app.querySelector("#ph-banner"));
+    const actB = Math.max(0, a ? Math.round(m.bottom - a.top) : 0);
     band = {
       top: s ? Math.max(0, Math.round(s.bottom - m.top)) : 0,
-      bottom: Math.max(0, a ? Math.round(m.bottom - a.top) : 0, b ? Math.round(m.bottom - b.top) : 0),
+      // The controls keep clear of the tool banner too; the cross does not move
+      // when a tool starts or stops, so it only counts the action row.
+      bottom: Math.max(actB, b ? Math.round(m.bottom - b.top) : 0),
+      cross: actB,
     };
     app.style.setProperty("--ph-band-top", `${band.top}px`);
     app.style.setProperty("--ph-band-bottom", `${band.bottom}px`);
+    app.style.setProperty("--ph-cross-bottom", `${band.cross}px`);
   }
 
   function renderStrip() {
@@ -464,6 +469,18 @@
       const ro = new ResizeObserver(() => layout());
       ro.observe(q("#ph-strip")); ro.observe(q("#ph-act"));
       ctx.cleanup(() => ro.disconnect());
+      // The map's box changes when the action row comes or goes (a touch
+      // control switched, a design with floating buttons): the map must follow.
+      let mw = 0, mh = 0;
+      const rm = new ResizeObserver((es) => {
+        const r = es[0].contentRect;
+        if (Math.abs(r.width - mw) < 1 && Math.abs(r.height - mh) < 1) return;
+        mw = r.width; mh = r.height;
+        layout();
+        LOS.mapView.map?.resize();
+      });
+      rm.observe(q("#ph-map"));
+      ctx.cleanup(() => rm.disconnect());
     }
 
     markScreen();

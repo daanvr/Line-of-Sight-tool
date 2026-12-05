@@ -349,7 +349,10 @@ T.run(async ({ browser, base, live }) => {
   ok(bfree.thumb && bfree.cross, "the instruction sits in the thumb zone, above the tab bar, and leaves the cross free", bfree);
   ok(bn.screen === "edit" && bn.placing === "camera" && /Camera location/.test(bn.banner) && bn.here && bn.cross !== "none", "placing from the Photo screen: back on the map with an instruction, Place here and Cancel", bn);
   await shot("08-banner");
+  const crossWithBanner = await ev(() => LOS.phone.crossPoint());
   await tapEl('#ph-banner [data-cmd="ph.here"]', 700);
+  const crossAfter = await ev(() => LOS.phone.crossPoint());
+  ok(Math.abs(crossWithBanner[1] - crossAfter[1]) < 1.5, "the cross does not move when the instruction comes and goes", { crossWithBanner, crossAfter });
   const nb = await near("camera");
   ok(nb && Math.abs(nb.dx) <= 3 && Math.abs(nb.dy) <= 3 && await ev(() => !LOS.edit.isPlacing() && !document.getElementById("ph-app").classList.contains("ph-tool")), "Place here puts it under the cross and the banner goes", nb);
   ok(await ev(() => new Promise((r) => setTimeout(() => r(!LOS.edit.isActive()), 120))), "…and edit mode is off again after it");

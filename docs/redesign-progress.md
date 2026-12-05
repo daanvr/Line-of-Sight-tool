@@ -10,7 +10,7 @@ What is done, what is next, and the decisions taken. A later session can continu
 | 1 | Shared core, clutter levels, hover switch, gamification, Classic fixes | done | 1.6.0 |
 | 2 | Modern | done | 1.7.0 |
 | 3 | Codex | done | 1.8.0 |
-| 4 | Phones, all three | next | 1.9.0 |
+| 4 | Phones, all three | done | 1.9.0 |
 
 ## How to test on this machine
 
@@ -21,6 +21,7 @@ What is done, what is next, and the decisions taken. A later session can continu
   - `states.js <outdir> "<path?query>" [WxH] [mobile]`: walks the app through its 13 main states, one screenshot each. Works on any version (baseline: `states.js baseline-1.5.0 versions/1.5.0/`).
   - `features.js <outdir> <design> [WxH]`: asserts what every design must have: mount, intro, map levels (keys and on-screen), hover switch, what a click on a photo does, N / G / ? / Space, placing with Q / E and the two confirmations, progress, undo / redo, a **stubbed** save, every popover inside the window, no map button covered, live design switch, remembered after a reload.
   - `regress.js <outdir> <design> [WxH]`: asserts 1.5.0 behaviour: boots on 1.5.0's stored state, dragging a point, ⌘Z / ⇧⌘Z, double-click to add a subject, selecting an area end to end, every key of the 1.5.0 README including the Esc order and H-hold, no shortcut while typing in a text field, both right-click menus, placing from the gallery, a **stubbed failing** save and the failed-saves list, a basemap switch under focus and quiet, and that the archived 1.5.0 still boots afterwards.
+  - `phone.js <outdir> <design> [WxH]`: asserts the phone layout of a design with **emulated touch** (a phone-sized viewport that reports touch; taps, drags, holds and a two-finger pinch are sent as touch events): mount and intro, the five screens, a tap selects, the crosshair and its two buttons (the point lands under the cross), zoom bar, joystick (tap steps, capped pan speed), hold and swipe (left camera, right subject, release in the middle, a quick drag pans, the map stays still), swiping the photo, the list, pinch on the photo, the tool banner, the gallery, the More screen, selecting an area with taps, a **stubbed** save, overlap of the controls, keys and mouse, landscape, live switch to the other two designs, and back to a desktop width.
   - `peek.js <outdir> "<query>" <WxH> [mobile|desktop] [js step ...]`: open once, run small steps, screenshot after each.
   - `fileurl.js`: boots `index.html` from `file://`.
 - Screenshots taken right after a change can show a panel without its content (software rendering paints late). It is an artifact of the capture: a second screenshot of the same state is complete. `lib.shot` waits for an idle map to reduce it.
@@ -50,6 +51,23 @@ See section 9 of the design document. Added while working:
 - The icons are generated from the Codex icon package by `tools/codex-icons.py` into `js/ui/codex-icons.js` (59 of them), instead of shipping the whole icon set.
 - A design can draw its own toasts (`toast` in its definition) and its own two location fields in the inspector (`insp.locHtml`).
 - Two small fixes found on the Codex screenshots apply to every design: the author name no longer repeats text that Commons hides for machines ("Unknown artistUnknown artist"), and the gallery's sub-line can no longer be squeezed under the tools row.
+
+Phase 4 (phones):
+
+- **One phone layout, three characters.** `js/phone.js` builds the phone layout once from the shared components; each design mounts it with its own options (which touch controls are on, labels, button markup, header, list as sheet) and styles it in its own sheet. Forking it three times would have tripled the gesture and screen code for no gain; the designs still differ in which controls carry the work and where things sit.
+- **Phone or desktop follows the window size** (under 760 px wide, or a short side under 560 px), not the pointer: a pointer query says nothing reliable on hybrids, and a narrow desktop window needs a layout that fits too. So every phone control also works with a mouse (pointer events), and the keys keep working.
+- **All four touch controls exist in every design**, each with a switch under More, stored per design (`prefs.phone[design]`). Defaults: Classic crosshair + zoom bar; Modern hold-and-swipe + joystick + zoom bar; Codex crosshair + zoom bar.
+- **The crosshair places at where the cross is drawn** (its screen position, unprojected), so it is exact when the photo and the buttons cover part of the map (Classic).
+- **Hold and swipe places where the hold began**, not where the finger ends; the map's own gestures are switched off for the length of the gesture; the long-press menu and the click after it are swallowed. The gesture confirms which point was placed by itself, so it does not depend on the rewards switch.
+- **Taps and holds are timed by the events' own timestamps**, not by when the page handles them: a map that is busy drawing must not turn a quick tap into a long press, or a pan into a hold. (Found because the software renderer used for testing is slow enough to show it.)
+- **Joystick**: the fourth tap returns the zoom, not the map position (you may have panned since; jumping back would lose your place).
+- **The tool banner** (Place here / Add corner / Finish / Cancel) lies over the action row in the thumb zone. It first lay over the top of the map and covered the cross on Codex's smaller map.
+- **Edit mode goes off again after a placement on a phone** unless you switched it on yourself; in Classic on the desktop it stays on (1.5.0 behaviour).
+- **A tap on a photo selects it in every design on a phone** (Classic's "click opens big" would hide the map on a small screen); the Photo screen and its tab open it.
+- **Focus is set once**, the first time the tool runs on a phone; after that the level is the user's setting, shared with the desktop.
+- **"Needs work only"** is a switch on the List screen that starts off and is not remembered, instead of on by default as sketched: a list that hides photos should be something you asked for.
+- **Held sideways** every design puts the photo and the buttons beside the map (Classic too, where upright they float over it).
+- The list's close button on a phone only leaves the List screen; emptying the list is a separate button under More, so a mis-tap cannot throw the list away.
 
 ## Log
 

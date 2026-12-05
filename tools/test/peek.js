@@ -30,6 +30,6 @@ T.run(async ({ browser, base, live }) => {
     await T.sleep(1200);
     await T.shot(p, `${out}/${String(i).padStart(2, "0")}`);
   }
-  await p.evaluate(() => { while (LOS.store.dirtyRecs().length && LOS.edit.editCount()) LOS.edit.undo(); }).catch(() => {});
+  await p.evaluate(() => { for (let i = 0; i < 60 && LOS.store.dirtyRecs().length; i++) LOS.edit.undo(); }).catch(() => {});
   T.report(p, out);
 }, { limitMs: 200000 });

@@ -278,7 +278,7 @@ T.run(async ({ browser, base, live }) => {
   await shot("16-back");
 
   // ---- Remembered across a reload ---------------------------------------------------------------
-  await ev(() => { LOS.prefs.set("clutter", "quiet"); while (LOS.store.dirtyRecs().length && LOS.edit.editCount()) LOS.edit.undo(); });
+  await ev(() => { LOS.prefs.set("clutter", "quiet"); for (let i = 0; i < 60 && LOS.store.dirtyRecs().length; i++) LOS.edit.undo(); });
   await T.sleep(700);
   await p.goto(`${root}${HASH}`, { waitUntil: "domcontentloaded" });
   await T.waitForApp(p);

@@ -108,6 +108,6 @@ T.run(async ({ browser, base, live }) => {
   await p.keyboard.press("Escape");
 
   // Undo everything so nothing is left "unsaved" (beforeunload) and report.
-  await p.evaluate(() => { while (LOS.edit.editCount() && LOS.store.dirtyRecs().length) LOS.edit.undo(); });
+  await p.evaluate(() => { for (let i = 0; i < 60 && LOS.store.dirtyRecs().length; i++) LOS.edit.undo(); });
   T.report(p, out);
 }, { limitMs: 280000 });

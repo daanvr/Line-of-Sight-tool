@@ -24,8 +24,13 @@ const ok = (cond, what, extra) => {
 T.run(async ({ browser, base }) => {
   const p = await T.page(browser, { width: W, height: H });
   const ev = (fn, ...a) => p.evaluate(fn, ...a);
-  const key = async (k, wait = 350) => { await p.keyboard.press(k); await T.sleep(wait); };
+  const key = async (k, wait = 350) => {
+    if (k.startsWith("Shift+")) { await p.keyboard.down("Shift"); await p.keyboard.press(k.slice(6)); await p.keyboard.up("Shift"); }
+    else await p.keyboard.press(k);
+    await T.sleep(wait);
+  };
   const shot = (n) => T.shot(p, `${out}/${n}`);
+  p.on("dialog", (d) => d.accept().catch(() => {})); // "remove all entries?" etc.
 
   // ================= 1. Coming from 1.5.0 ==================================================
   console.log("[part] upgrade from 1.5.0 state");
@@ -109,7 +114,7 @@ T.run(async ({ browser, base }) => {
     const st = await ev((d) => ({ placing: LOS.edit.isPlacing(), kind: LOS.edit.placingKind(), obj: !!LOS.store.get(d.url).obj }), lone);
     ok(st.placing ? st.kind === "object" : st.obj, "double-click on a camera-only dot starts adding its subject", st);
     if (st.placing) { await key("Escape"); }
-    await ev(() => { while (LOS.store.dirtyRecs().length && LOS.edit.editCount()) LOS.edit.undo(); if (LOS.edit.isActive()) LOS.edit.toggleEditMode(); });
+    await ev(() => { for (let i = 0; i < 60 && LOS.edit.canUndo(); i++) LOS.edit.undo(); if (LOS.edit.isActive()) LOS.edit.toggleEditMode(); });
   } else console.log("  note no camera-only dot in view: double-click path not exercised");
 
   // ================= 3. Select an area ======================================================
@@ -178,7 +183,15 @@ T.run(async ({ browser, base }) => {
 
   // ================= 5. Right-click =============================================================
   console.log("[part] right-click menus");
-  await p.mouse.click(mapBox.x + mapBox.w * 0.28, mapBox.y + mapBox.h * 0.75, { button: "right" }); await T.sleep(500);
+  const empty = await ev((b) => {
+    for (let i = 0; i < 60; i++) {
+      const x = b.x + b.w * (0.22 + (i % 8) * 0.03), y = b.y + b.h * (0.2 + Math.floor(i / 8) * 0.05);
+      const el = document.elementFromPoint(x, y);
+      if (el && el.closest(".mapboxgl-canvas-container, .mapboxgl-canvas") && !LOS.mapView.topFeatureAt({ x: x - b.x, y: y - b.y }, 8)) return { x, y };
+    }
+    return { x: b.x + b.w * 0.28, y: b.y + b.h * 0.75 };
+  }, mapBox);
+  await p.mouse.click(empty.x, empty.y, { button: "right" }); await T.sleep(500);
   const m1 = await ev(() => { const e = document.getElementById("ctxmenu"); const r = e.getBoundingClientRect(); return { shown: getComputedStyle(e).display !== "none", links: e.querySelectorAll("a").length, in: r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 && r.top >= 0 }; });
   ok(m1.shown && m1.links >= 8 && m1.in, "right-click on the map: the services menu, inside the window", m1);
   await key("Escape");
@@ -236,12 +249,12 @@ T.run(async ({ browser, base }) => {
   await T.sleep(2500);
   const f1 = await ev(() => ({ dirty: LOS.store.dirtyRecs().length, failBtn: getComputedStyle(document.getElementById("fail-btn")).display !== "none", n: document.getElementById("fail-btn").textContent }));
   ok(f1.dirty >= 1 && f1.failBtn, "a failed save keeps the edit and shows the “failed” button", f1);
-  await ev(() => document.getElementById("fail-btn").click()); await T.sleep(500);
+  await ev(() => { if (!document.getElementById("savefail").classList.contains("show")) document.getElementById("fail-btn").click(); }); await T.sleep(500);
   const f2 = await ev(() => { const e = document.getElementById("savefail"); const r = e.getBoundingClientRect(); return { shown: e.classList.contains("show"), items: e.querySelectorAll(".sf").length, in: r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width > 200 }; });
   ok(f2.shown && f2.items >= 1 && f2.in, "the failed-saves list opens, inside the window, with the entry", f2);
   await shot("07-failed-save");
   ok(p._blocked.length === 0, "no write reached the network guard", p._blocked);
-  await ev(() => { document.getElementById("savefail-clear").click(); document.getElementById("savefail-close").click(); while (LOS.store.dirtyRecs().length && LOS.edit.editCount()) LOS.edit.undo(); if (LOS.edit.isActive()) LOS.edit.toggleEditMode(); });
+  await ev(() => { document.getElementById("savefail-clear").click(); document.getElementById("savefail-close").click(); for (let i = 0; i < 60 && LOS.edit.canUndo(); i++) LOS.edit.undo(); if (LOS.edit.isActive()) LOS.edit.toggleEditMode(); });
 
   // ================= 8. Basemap switch under each map level ====================================
   console.log("[part] basemap × map level");

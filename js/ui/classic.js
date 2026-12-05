@@ -123,17 +123,29 @@
     function layout() {
       let topPx = "";
       if (bar.classList.contains("show")) {
-        const b = bar.getBoundingClientRect(), c = mapctl.getBoundingClientRect();
-        if (b.right > c.left - 10 && b.left < c.right + 10) topPx = `${Math.round(b.bottom + 8)}px`;
+        const c = mapctl.getBoundingClientRect();
+        const hits = (r) => r.width > 0 && r.right > c.left - 10 && r.left < c.right + 10;
+        const b = bar.getBoundingClientRect();
+        let bottom = hits(b) ? b.bottom : 0;
+        // An open drop-down (edit list, failed saves) too, when the column
+        // still fits under it; otherwise the drop-down lies over the column
+        // for as long as it is open.
+        for (const id of ["editlist", "savefail"]) {
+          const el = $(id);
+          if (!el.classList.contains("show")) continue;
+          const r = el.getBoundingClientRect();
+          if (hits(r) && r.bottom + 8 + c.height < window.innerHeight - 16) bottom = Math.max(bottom, r.bottom);
+        }
+        if (bottom) topPx = `${Math.round(bottom + 8)}px`;
       }
       if (mapctl.style.top !== topPx) mapctl.style.top = topPx;
     }
     const later = () => requestAnimationFrame(() => { layout(); setTimeout(layout, 220); });
-    ["edit:changed", "edit:mode", "tray:changed", "save:done", "ui:sync"].forEach((ev) => ctx.bus(ev, later));
+    ["edit:changed", "edit:mode", "edit:list", "tray:changed", "save:done", "ui:sync"].forEach((ev) => ctx.bus(ev, later));
     ctx.on(window, "resize", later);
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(later);
-      ro.observe(bar);
+      ro.observe(bar); ro.observe($("savefail")); ro.observe($("editlist"));
       ctx.cleanup(() => ro.disconnect());
     }
     later();

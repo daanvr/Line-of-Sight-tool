@@ -261,6 +261,55 @@ T.run(async ({ browser, base, live }) => {
   });
   ok(cover.length === 0, "with the list open, no map button is covered", cover);
 
+  // ---- What only this design does ---------------------------------------------------------------
+  if (ui === "modern") {
+    console.log("[part] Modern");
+    const mapW = () => ev(() => Math.round(LOS.mapView.map.getContainer().getBoundingClientRect().width));
+    const canvasW = () => ev(() => LOS.mapView.map.getCanvas().clientWidth);
+    const w0 = await mapW();
+    await key("l");
+    const w1 = await mapW();
+    ok(w1 > w0 + 200 && await ev(() => LOS.tray.isOpen()), "L closes the queue: the map gets the room, the photos stay", { w0, w1 });
+    ok(Math.abs(await canvasW() - w1) < 3, "…and the map canvas is resized to its new cell");
+    await key("l");
+    await key("k");
+    ok(await mapW() > w0 + 200, "K closes the inspector");
+    await key("k");
+    ok(await mapW() === w0, "L and K bring both docks back", { now: await mapW(), w0 });
+    await key("m");
+    ok(await ev(() => LOS.edit.isActive() && document.querySelector('[data-cmd="mo.move"]').classList.contains("active")), "M is the Move points tool (edit mode on)");
+    await key("v");
+    ok(await ev(() => !LOS.edit.isActive() && document.querySelector('[data-cmd="tool.browse"]').classList.contains("active")), "V goes back to Browse");
+    await ev(() => LOS.tray.selectPhoto(LOS.tray.visibleUrls()[0], { preview: true, scroll: true }));
+    await T.sleep(500);
+    ok(await ev(() => { const i = document.getElementById("inspector"); const r = i.getBoundingClientRect(); return !i.classList.contains("empty") && r.width > 250 && i.querySelectorAll(".insp-loc").length === 2 && !!document.getElementById("insp-img").getAttribute("src"); }), "the inspector shows the selected photo with its two location buttons");
+    ok(await ev(() => !document.getElementById("preview").classList.contains("show")), "the hover card is not pinned to the selection (the inspector has it)");
+    await key("q");
+    const pm = await free(0.45, 0.6);
+    await p.mouse.click(pm.x, pm.y); await T.sleep(500);
+    ok(await ev(() => !LOS.edit.isActive() && !LOS.edit.isPlacing() && LOS.edit.canUndo()), "after placing with Q the tool falls back to Browse (edit mode off)");
+    await key("a");
+    await p.keyboard.down("Meta"); await p.keyboard.press("k"); await p.keyboard.up("Meta"); await T.sleep(400);
+    ok(await ev(() => document.getElementById("mo-pal").classList.contains("show") && document.activeElement.tagName === "INPUT"), "⌘K opens the command palette");
+    await p.keyboard.type("quiet", { delay: 20 }); await T.sleep(300);
+    await shot("14a-palette");
+    await key("Enter", 500);
+    ok(await ev(() => !document.getElementById("mo-pal").classList.contains("show") && LOS.prefs.get("clutter") === "quiet"), "typing “quiet” + Enter runs the command");
+    await key("3");
+    await key("/", 300);
+    ok(await ev(() => document.getElementById("mo-pal").classList.contains("show")), "/ opens the palette too");
+    await key("Escape", 300);
+    ok(await ev(() => !document.getElementById("mo-pal").classList.contains("show")), "Esc closes it");
+    await key("Escape"); await key("Escape"); await key("Escape");
+    ok(await ev(() => LOS.tray.isOpen() && LOS.tray.visibleUrls().length > 0), "Esc never empties the queue");
+    // Nothing floats over the map: docks and map do not overlap.
+    const lay = await ev(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; }; return { q: r("mo-queue"), m: r("map"), i: r("mo-insp") }; });
+    ok(lay.q[1] <= lay.m[0] && lay.m[1] <= lay.i[0], "the queue, the map and the inspector sit side by side, not on top of each other", lay);
+    await ev(() => LOS.tray.selectPhoto(LOS.tray.visibleUrls()[0], { preview: true, scroll: true }));
+    await T.sleep(400);
+    await shot("14b-modern-workbench");
+  }
+
   // ---- Design switch ---------------------------------------------------------------------------
   const others = await ev(() => LOS.ui.DESIGNS.map((d) => ({ id: d.id, ok: LOS.ui.available(d.id) })));
   for (const d of others.filter((d) => d.id !== ui)) {

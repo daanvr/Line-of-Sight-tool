@@ -21,7 +21,7 @@
   const DEFAULTS = {
     design: "classic", clutter: "explore", quietInteractive: true,
     hoverPreview: true, game: true, autoNext: false, reviewSkip: false,
-    introSeen: {}, savedTotal: 0, phone: {},
+    introSeen: {}, savedTotal: 0, phone: {}, modern: {}, codex: {},
   };
   const VALID = {
     design: (v) => ["classic", "modern", "codex"].includes(v),

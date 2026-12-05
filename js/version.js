@@ -10,10 +10,21 @@
   "use strict";
   const LOS = (window.LOS = window.LOS || {});
 
-  const VERSION = "1.6.0";
+  const VERSION = "1.7.0";
 
   // Newest first. `archived: true` → a frozen copy lives in versions/<v>/.
   const CHANGELOG = [
+    {
+      v: "1.7.0", date: "2026-12-05", archived: true,
+      title: "Modern: a second design, built as a workbench",
+      changes: [
+        "New design, Modern (switch under the title, in Settings, or ?ui=modern): tools on a rail at the left, your photos as a queue beside it, the selected photo in an inspector on the right. Panels dock next to the map instead of floating over it.",
+        "In Modern a click selects a photo and the map stays put; Space or a double-click opens it big. The inspector shows the photo with its camera and subject as two big buttons.",
+        "Tools are modes: Browse (V) cannot move anything by accident, Move points (M) drags dots, Camera (Q) and Subject (E) place one point and fall back to the tool before. R selects an area.",
+        "L and K open and close the queue and the inspector; Esc never empties the queue. ⌘K or / opens a command palette that runs any command and shows its key.",
+        "Classic is unchanged and stays the default. The right-click menu now also lands in the right place when the map does not fill the window.",
+      ],
+    },
     {
       v: "1.6.0", date: "2026-12-05", archived: true,
       title: "Three designs (first: Classic, tidied); map levels; hover switch",

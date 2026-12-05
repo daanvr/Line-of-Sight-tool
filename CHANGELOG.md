@@ -7,6 +7,33 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.7.0 — 2026-12-05
+
+**Modern: the second design, a workbench** (see [docs/redesign.md](docs/redesign.md))
+
+- **Modern** is now available next to Classic: the Design switch, or `?ui=modern`.
+  It is built around the loop of an experienced user (next photo, look, place,
+  place, next) and laid out as a workbench: a **tool rail** at the left, the
+  photo list as a **queue** beside it, the map in the middle, and the selected
+  photo in an **inspector** on the right. Panels dock next to the map and resize
+  it; nothing floats over the map or its buttons.
+- **A click selects**: clicking a photo on the map or in the queue shows it in
+  the inspector and leaves the map where it is. `Space` or a double-click opens
+  it big. The inspector has the camera and the subject as two large buttons
+  with their state and key, distance and direction, previous / next.
+- **Tools are modes**: Browse `V` cannot move a point by accident, Move points
+  `M` makes the dots draggable, Camera `Q` and Subject `E` place one point and
+  fall back to the tool you were in, Area `R` selects photos.
+- `L` and `K` open and close the queue and the inspector. `Esc` never empties
+  the queue. Saving, undo, redo and the edit list sit in the top bar, always in
+  the same spot. Map level, fly-to, zoom and Layers (basemap, layers, filters)
+  are bottom right on the map; the hover preview is a small card bottom left.
+- **Command palette**: `⌘K` or `/`, type what you want; every command shows its
+  key, so it doubles as the way to learn them.
+- Its own line icons and a darker, flatter, denser look.
+- Classic is unchanged and stays the default. Fixed along the way: the
+  right-click menu assumed the map filled the window.
+
 ## 1.6.0 — 2026-12-05
 
 **Three designs, first step: the shared core, map levels, and Classic tidied**

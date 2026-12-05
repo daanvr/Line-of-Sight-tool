@@ -1040,3 +1040,9 @@ html.game-off .fx, html.game-off .fx-line, html.game-off .fx-party { display: no
 #coach .co-b .co-skip { margin-left: auto; background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; }
 #coach .co-b .co-skip:empty { display: none; }
 #coach.behind { display: none; }
+
+/* ---- Inspector (js/inspector.js): the empty state; the rest is styled per design ---- */
+.insp-empty { display: none; flex-direction: column; gap: 8px; padding: 22px 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.insp-empty b { color: var(--text); font-size: 13.5px; }
+.insp.empty .insp-empty { display: flex; }
+.insp.empty .insp-photo, .insp.empty .insp-body { display: none; }

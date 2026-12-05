@@ -119,6 +119,7 @@
   LOS.ctxmenu.init();
   LOS.game.init();
   LOS.help.init();
+  LOS.inspector.init();
   LOS.keys.init();
 
   // The map settings are built once; the design places them. Then the design

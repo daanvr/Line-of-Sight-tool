@@ -20,7 +20,9 @@
     $ctx.style.display = "block";
     const W = window.innerWidth, H = window.innerHeight;
     const mw = $ctx.offsetWidth, mh = $ctx.offsetHeight;
-    let x = point.x, y = point.y;
+    // `point` is in map pixels; the map may be docked, not full-screen.
+    const box = LOS.mapView.map.getContainer().getBoundingClientRect();
+    let x = point.x + box.left, y = point.y + box.top;
     if (x + mw > W - 8) x = W - mw - 8;
     if (y + mh > H - 8) y = H - mh - 8;
     $ctx.style.left = `${Math.max(8, x)}px`;

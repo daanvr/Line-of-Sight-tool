@@ -296,6 +296,7 @@
     cmd("nav.next", { label: "Next photo in the list", key: "↓", group: "Photos", run: () => LOS.tray.trayNav(1) });
     cmd("nav.prev", { label: "Previous photo in the list", key: "↑", group: "Photos", run: () => LOS.tray.trayNav(-1) });
     cmd("viewer.toggle", { label: "Open the photo big / back to the map", key: "Space", group: "Photos", run: () => LOS.viewer.toggleModalView() });
+    cmd("viewer.open", { label: "Open the selected photo big", group: "Photos", run: () => { const r = sel() && LOS.store.get(sel()); if (r) LOS.viewer.openModal({ url: r.url, title: r.title }); } });
     cmd("gallery.related", {
       label: "Related photos (gallery)", key: "G", group: "Photos",
       run: () => {

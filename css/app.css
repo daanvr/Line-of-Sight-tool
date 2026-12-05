@@ -688,7 +688,7 @@ body.tray-open #preview, body.tray-open #editlist { right: 340px; }
 #gallery .gchips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 5px; padding-top: 2px; max-height: 64px; overflow-y: auto; }
 #gallery .gchip { background: var(--hover-bg); color: var(--muted); border: 1px solid var(--panel-border); border-radius: var(--r-pill); padding: 2px 9px; font-size: 11px; cursor: pointer; }
 #gallery .gchip:hover { color: var(--text); border-color: var(--los); }
-#gallery .gsub { padding: 6px 14px 0; font-size: 12px; min-height: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#gallery .gsub { padding: 6px 14px 0; font-size: 12px; min-height: 8px; flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #gallery .gsub a { color: var(--los); text-decoration: none; }
 #gallery .gsub select { background: var(--ctl-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-s); padding: 2px 6px; font-size: 12px; }
 .gnote { color: var(--muted); font-size: 11.5px; }

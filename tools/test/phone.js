@@ -175,6 +175,7 @@ T.run(async ({ browser, base, live }) => {
   ok(fxObj, "…with the subject confirmation (a different one)");
   ok(await ev(() => !LOS.edit.isActive()), "placing does not leave the points draggable (edit mode goes off again)");
   ok(await ev(() => LOS.store.dirtyRecs().length === 1 && document.getElementById("ph-save").getAttribute("data-n") === "1" && document.querySelectorAll("#ph-strip .ph-st.edited").length === 2), "the photo shows both locations as changed; Save counts one photo");
+  ok(await ev(() => /Save|Publish/.test(document.getElementById("ph-save").innerText)), "the Save button says what it does", await ev(() => document.getElementById("ph-save").innerText));
   await shot("03-placed");
   const e0 = await ev(() => LOS.edit.appliedCount());
   await tapEl("#ph-act .ph-undo", 400);

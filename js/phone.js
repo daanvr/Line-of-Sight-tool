@@ -172,6 +172,8 @@
   function crossPoint() {
     const c = app.querySelector("#ph-cross").getBoundingClientRect();
     const m = $("map").getBoundingClientRect();
+    // The cross is not drawn (its control is off): where it would be.
+    if (!c.width) return [m.width / 2, band.top + (m.height - band.top - band.bottom) / 2];
     return [c.left + c.width / 2 - m.left, c.top + c.height / 2 - m.top];
   }
   const crossLngLat = () => LOS.mapView.map.unproject(crossPoint());
@@ -179,7 +181,23 @@
   function placeAtCross(kind) {
     if (!app) return;
     if (!LOS.tray.getSelectedUrl()) { LOS.ui.toast("Select a photo first: tap one on the map or in the list"); return; }
-    LOS.edit.placeSelectedAt(kind, crossLngLat());
+    placeNow(kind, crossLngLat());
+  }
+
+  /** Place in one go. Placing switches edit mode on (points can then be dragged
+      with a mouse); on a phone that should not stay on behind your back, so it
+      goes off again unless you had switched it on yourself. */
+  function placeNow(kind, lngLat) {
+    const was = LOS.edit.isActive();
+    const ok = LOS.edit.placeSelectedAt(kind, lngLat);
+    if (!was) quietEditOff();
+    return ok;
+  }
+  function quietEditOff() {
+    if (!LOS.edit.isActive() || LOS.edit.isPlacing()) return;
+    const msg = $("status-text").textContent;
+    LOS.edit.toggleEditMode();
+    LOS.status.set(msg, false);
   }
 
   /** The map may lie under the photo and the buttons (Classic): the cross sits
@@ -312,7 +330,7 @@
       end(side, p) {
         if (!side) { hold.className = ""; LOS.status.set("Released in the middle: nothing placed", false); return; }
         const kind = side === "left" ? "camera" : "object";
-        LOS.edit.placeSelectedAt(kind, map.unproject([p.x, p.y]));
+        placeNow(kind, map.unproject([p.x, p.y]));
         // The gesture confirms itself, whatever the animation setting.
         hold.className = `show done ${side}`;
         setTimeout(() => { if (hold.className.includes("done")) hold.className = ""; }, 700);
@@ -406,6 +424,24 @@
     ctx.bus("ui:sync", sync);
     const banner = () => renderBanner(B);
     ["placing", "select:mode", "select:points"].forEach((ev) => ctx.bus(ev, banner));
+    // The same for a placement that takes two steps (a location button, then
+    // "Place here" or a tap): edit mode it switched on goes off when it is done.
+    let autoEdit = false, ownEdit = false;
+    ctx.bus("edit:mode", (on) => {
+      if (!on) { autoEdit = ownEdit = false; return; }
+      Promise.resolve().then(() => {
+        if (!LOS.edit.isActive()) return;
+        if (LOS.edit.isPlacing() && !ownEdit) autoEdit = true; else ownEdit = true;
+      });
+    });
+    ctx.bus("placing", (p) => {
+      if (p.on || !autoEdit) return;
+      setTimeout(() => {
+        if (LOS.edit.isPlacing()) return;
+        if (autoEdit && !ownEdit) quietEditOff();
+        autoEdit = false;
+      }, 30);
+    });
     ctx.bus("tray:filled", (r) => { if (r && r.count) show("list"); });
     ctx.bus("save:done", (r) => { if (r && r.failed) show("more"); });
     ctx.bus("edit:list", (on) => { if (on) show("more"); });

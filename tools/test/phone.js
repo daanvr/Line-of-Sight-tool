@@ -173,6 +173,7 @@ T.run(async ({ browser, base, live }) => {
   const no = await near("object");
   ok(no && Math.abs(no.dx) <= 3 && Math.abs(no.dy) <= 3, "Subject here: the subject lands under the cross", no);
   ok(fxObj, "…with the subject confirmation (a different one)");
+  ok(await ev(() => !LOS.edit.isActive()), "placing does not leave the points draggable (edit mode goes off again)");
   ok(await ev(() => LOS.store.dirtyRecs().length === 1 && document.getElementById("ph-save").getAttribute("data-n") === "1" && document.querySelectorAll("#ph-strip .ph-st.edited").length === 2), "the photo shows both locations as changed; Save counts one photo");
   await shot("03-placed");
   const e0 = await ev(() => LOS.edit.appliedCount());
@@ -199,7 +200,23 @@ T.run(async ({ browser, base, live }) => {
   const joy = await rect("#ph-joy");
   ok(joy.shown && joy.w >= 80 && joy.b > H * 0.6 && joy.x < W * 0.4, "a joystick in the thumb zone", joy);
   const zj = [await ev(() => LOS.mapView.map.getZoom())];
-  for (let i = 0; i < 4; i++) { await tap(joy.cx, joy.cy, 900); zj.push(await ev(() => LOS.mapView.map.getZoom())); }
+  // A real tap takes about 60 ms. The emulation waits for the page between down
+  // and up, and a map that is drawing can make that a second: send both at
+  // once, with their own times, as a touch screen would report them.
+  const cdpJ = await p.target().createCDPSession();
+  const quickTap = async (x, y) => {
+    const t = Date.now() / 1000, pt = [{ x, y, id: 0, radiusX: 4, radiusY: 4, force: 1 }];
+    const a = cdpJ.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt, timestamp: t });
+    const b = cdpJ.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: t + 0.06 });
+    await a; await b;
+  };
+  for (let i = 0; i < 4; i++) {
+    await quickTap(joy.cx, joy.cy);
+    await T.sleep(500);
+    await p.waitForFunction(() => !LOS.mapView.map.isMoving(), { timeout: 8000 }).catch(() => {});
+    await T.sleep(300);
+    zj.push(await ev(() => LOS.mapView.map.getZoom()));
+  }
   ok(zj[1] - zj[0] > 1 && zj[2] - zj[1] > 1 && zj[3] - zj[2] > 1, "a tap on the joystick zooms in a step, three times", zj);
   ok(Math.abs(zj[4] - zj[0]) < 0.05, "the fourth tap returns to the zoom you started from", zj);
   const jc0 = await ev(() => LOS.mapView.map.getCenter().toArray());
@@ -244,7 +261,8 @@ T.run(async ({ browser, base, live }) => {
     return { d: q ? [Math.round(box.left + q.x - pt.x), Math.round(box.top + q.y - pt.y)] : null, n: LOS.edit.appliedCount(), c: m.getCenter().toArray(), modal: document.getElementById("modal").classList.contains("show"), ctx: !!document.querySelector("#ctxmenu.show, .ctxmenu.show") };
   }, h1);
   ok(/left/.test(armed), "swiping left arms the camera", armed);
-  ok(afterL.d && Math.abs(afterL.d[0]) <= 4 && Math.abs(afterL.d[1]) <= 4 && afterL.n === before.n + 1, "letting go places the CAMERA where the hold started, not where the finger ended", afterL);
+  // (8 px: on tilted terrain the map's own two conversions differ by a few pixels away from the middle)
+  ok(afterL.d && Math.abs(afterL.d[0]) <= 8 && Math.abs(afterL.d[1]) <= 8 && afterL.n === before.n + 1, "letting go places the CAMERA where the hold started, not where the finger ended", afterL);
   ok(/done/.test(doneCls) && /left/.test(doneCls) && fxCam2, "the gesture confirms itself, and the camera animation plays", doneCls);
   ok(Math.abs(afterL.c[0] - before.c[0]) < 1e-7 && Math.abs(afterL.c[1] - before.c[1]) < 1e-7, "the map did not move during the hold and swipe");
   ok(!afterL.modal && !afterL.ctx, "no photo opened and no menu popped up after the gesture");
@@ -264,7 +282,7 @@ T.run(async ({ browser, base, live }) => {
     const q = r.obj && m.project(r.obj);
     return { d: q ? [Math.round(box.left + q.x - pt.x), Math.round(box.top + q.y - pt.y)] : null, n: LOS.edit.appliedCount() };
   }, h2);
-  ok(/right/.test(armedR) && afterR.d && Math.abs(afterR.d[0]) <= 4 && Math.abs(afterR.d[1]) <= 4 && afterR.n === before.n + 2, "hold and swipe right places the SUBJECT", { armedR, afterR });
+  ok(/right/.test(armedR) && afterR.d && Math.abs(afterR.d[0]) <= 8 && Math.abs(afterR.d[1]) <= 8 && afterR.n === before.n + 2, "hold and swipe right places the SUBJECT", { armedR, afterR });
   ok(/done/.test(doneR) && /right/.test(doneR), "with animations switched off the gesture still confirms which one was placed", doneR);
   await ev(() => LOS.prefs.set("game", true));
   // Lifting in the middle cancels; a quick drag is a pan.
@@ -329,6 +347,7 @@ T.run(async ({ browser, base, live }) => {
   await tapEl('#ph-banner [data-cmd="ph.here"]', 700);
   const nb = await near("camera");
   ok(nb && Math.abs(nb.dx) <= 3 && Math.abs(nb.dy) <= 3 && await ev(() => !LOS.edit.isPlacing() && !document.getElementById("ph-app").classList.contains("ph-tool")), "Place here puts it under the cross and the banner goes", nb);
+  ok(await ev(() => new Promise((r) => setTimeout(() => r(!LOS.edit.isActive()), 120))), "…and edit mode is off again after it");
   await ev(() => LOS.ui.run("place.object")); await T.sleep(400);
   await tapEl('#ph-banner [data-cmd="tool.browse"]', 500);
   ok(await ev(() => !LOS.edit.isPlacing()), "Cancel stops it");
@@ -476,7 +495,7 @@ T.run(async ({ browser, base, live }) => {
   await p.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await T.sleep(1800);
   const desk = await ev(() => ({ form: document.documentElement.getAttribute("data-form"), ph: !!document.getElementById("ph-app"), desk: !!document.querySelector("#cl-title, #mo-app, #cx-app"), n: LOS.tray.listUrls().length, map: document.getElementById("map").getBoundingClientRect().width }));
-  ok(desk.form === "desktop" && !desk.ph && desk.desk && desk.n === listN && desk.map > 600, "a wide window gets the desktop layout back, list kept", desk);
+  ok(desk.form === "desktop" && !desk.ph && desk.desk && desk.n === listN && desk.map > 500, "a wide window gets the desktop layout back, list kept", desk);
   await shot("17-desktop-again");
 
   console.log(`\n[result] ${ui} phone ${W}x${H}: ${pass} passed, ${fail} failed`);

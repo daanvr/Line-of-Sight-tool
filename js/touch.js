@@ -35,7 +35,7 @@
   }
 
   // ---- Joystick --------------------------------------------------------------------------
-  const JOY = { radius: 34, dead: 6, maxSpeed: 620, tapMs: 320, zoomStep: 1.25, steps: 3 };
+  const JOY = { radius: 34, dead: 6, maxSpeed: 620, tapMs: 500, zoomStep: 1.25, steps: 3 };
 
   function joystick(el, map, opts = {}) {
     const o = Object.assign({}, JOY, opts);

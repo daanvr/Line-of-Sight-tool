@@ -7,6 +7,51 @@ archived under [`versions/`](versions/) and can be opened at
 root always serves the latest version. In the tool, click the version badge
 next to the title to see this list and open an older version.
 
+## 1.9.0 — 2026-12-05
+
+**Phones: all three designs, made for one thumb** (see [docs/redesign.md](docs/redesign.md), section 8)
+
+- On a phone-sized screen every design now switches to a **phone layout**: the
+  selected photo on top, the map below, and five screens behind a tab bar at
+  the bottom: **Edit**, **Photo**, **List**, **Gallery** and **More**.
+  `?form=phone` and `?form=desktop` force the layout.
+- **Crosshair**: a cross stays in the middle of the map; move the map under it
+  and tap **Camera here** or **Subject here**. Exact, however thick the finger.
+- **Hold and swipe**: press and hold on the map until a pin appears, then swipe
+  **left for the camera**, **right for the subject**, and let go. The point lands
+  where you held. Letting go in the middle places nothing. The gesture confirms
+  which of the two was placed, also with the reward animations switched off.
+- **Zoom bar** along the right edge: slide a thumb up or down, or tap its upper
+  or lower half.
+- **Joystick** in the thumb zone: drag it and the map pans that way, faster the
+  further you drag, up to a maximum speed. Tap it to zoom in a step; after
+  three steps the fourth tap returns to the zoom you started from.
+- **Swipe the photo** for the next or previous one; a tap on a photo on the map
+  selects it and never opens it big. On the Photo screen, pinch to zoom.
+- **List**: minimal rows, a *Needs work only* switch, *Area* and *Saved lists*.
+  **More**: find a place, add photos, the map level and layers, your edits,
+  the four touch controls (each with a switch, remembered per design),
+  settings, the design switch, help.
+- A tool that needs the map (placing from the Photo screen, selecting an area)
+  shows a banner over the map with *Place here* / *Add corner*, *Finish* and
+  *Cancel*, so it can be done with the cross or with taps.
+- The three designs differ on a phone too:
+  - **Classic**: the map fills the screen and the photo, the buttons and the
+    tab bar float over it; crosshair and zoom bar on; the list is a sheet over
+    the lower half.
+  - **Modern**: gestures first: hold and swipe, joystick and zoom bar on, no
+    place buttons, Undo and Save as two round buttons, an icon-only tab bar.
+  - **Codex**: a header, the photo with a caption, two rows of labelled Codex
+    buttons, a labelled tab bar, and the review before publishing as a
+    full-screen dialog.
+- A phone starts in the **Focus** map level (once; your choice afterwards), with
+  one button on the map to step through the levels.
+- The desktop designs are unchanged. A narrow desktop window gets the phone
+  layout too; every control there also works with a mouse, and the keys keep
+  working.
+- Tested with touch emulation in a headless browser only, not yet on a real
+  phone.
+
 ## 1.8.0 — 2026-12-05
 
 **Codex: the third design, built on Wikimedia's design system** (see [docs/redesign.md](docs/redesign.md))

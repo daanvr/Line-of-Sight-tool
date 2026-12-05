@@ -419,7 +419,7 @@ html[data-ui="codex"] kbd { border-radius: var(--border-radius-base, 2px); backg
 html[data-ui="codex"] #gallery button.primary, html[data-ui="codex"] .tk-bar button.primary, html[data-ui="codex"] .ls-row button.primary {
   background: var(--background-color-progressive, #36c); border-color: var(--border-color-progressive, #36c); color: #fff; font-weight: 700;
 }
-html[data-ui="codex"] #coach { border: 1px solid var(--border-color-progressive, #36c); border-radius: var(--border-radius-base, 2px); box-shadow: var(--shadow); font-size: var(--font-size-small, .875rem); left: auto; right: 24px; top: 212px; bottom: auto; }
+html[data-ui="codex"] #coach { border: 1px solid var(--border-color-progressive, #36c); border-radius: var(--border-radius-base, 2px); box-shadow: var(--shadow); font-size: var(--font-size-small, .875rem); left: auto; right: 24px; top: 212px; bottom: auto; z-index: 11; }
 html[data-ui="codex"] #coach .co-t { font-size: var(--font-size-medium, 1rem); }
 html[data-ui="codex"] #coach .co-b button { min-height: 32px; font-size: var(--font-size-small, .875rem); font-weight: 700; border-color: var(--border-color-interactive, #72777d); }
 html[data-ui="codex"] #coach .co-b button.primary { background: var(--background-color-progressive, #36c); border-color: var(--border-color-progressive, #36c); color: #fff; }

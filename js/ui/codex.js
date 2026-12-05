@@ -297,6 +297,9 @@
     ctx.move(LOS.mapView.navEl, q(".cx-navslot"));
     ctx.move($("preview"), stage);
 
+    // The intro card joins the page, so the header's menus can lie over it.
+    if ($("coach")) ctx.move($("coach"), app);
+
     // ---- Header --------------------------------------------------------------------------------------
     ctx.move($("ver-badge"), q(".cx-ver"));
     ctx.move(LOS.mapView.geocoderEl, q(".cx-search"));

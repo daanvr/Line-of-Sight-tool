@@ -352,6 +352,17 @@
     const opts = $("editlist-opts");
     ctx.move(document.querySelector("#editbar label.show-edits"), opts);
     ctx.move($("autosave"), opts);
+    // Say it in full here (the shared labels are terse for Classic's small bar).
+    const relabel = (el, text) => {
+      const node = el && [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!node) return;
+      const old = node.textContent;
+      node.textContent = text;
+      ctx.cleanup(() => { node.textContent = old; });
+    };
+    relabel(document.querySelector("label.show-edits"), " Show changes on the map");
+    relabel($("autosave"), " Publish automatically after ");
+    relabel(document.querySelector("#editlist .ehead span"), "Unpublished changes");
     // Anything that asks for the edit list or the failed saves gets the tab.
     ctx.bus("edit:list", (on) => { if (on) showTab("edits"); });
     const mo = new MutationObserver(() => { if ($("savefail").classList.contains("show")) showTab("edits"); });

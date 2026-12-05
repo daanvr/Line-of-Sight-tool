@@ -23,6 +23,7 @@
   const traySet = new Set();   // protects tray photos from FIFO eviction
   const hiddenSet = new Set(); // photo urls hidden from the list (persisted)
   let showHidden = false;      // tray shows its hidden items instead
+  let todoOnly = false; // phones: only photos that still need a location
 
   let selectedUrl = null;      // the photo C/O/Q/E place locations for
   let lastSelectedUrl = null;  // remembered on deselect — ↑/↓ resume here
@@ -177,12 +178,20 @@
     if (F.obj === "has" && !rec.obj) return false;
     if (F.obj === "missing" && rec.obj) return false;
     if (F.hideNotNeeded && LOS.geoneed.isNotNeeded(rec.title)) return false;
+    if (todoOnly && rec.cam && rec.obj && u !== selectedUrl) return false;
     return true;
   }
   const filterActive = () => {
     const F = LOS.settings.trayFilter;
-    return F.cam !== "any" || F.obj !== "any" || F.hideNotNeeded;
+    return F.cam !== "any" || F.obj !== "any" || F.hideNotNeeded || todoOnly;
   };
+  /** Phones: show only the photos that still need a location (the selected
+      one stays). Not stored with the other filters: it belongs to the layout. */
+  function setTodoOnly(on) {
+    if (todoOnly === !!on) return;
+    todoOnly = !!on;
+    renderTray();
+  }
 
   /** ↑/↓ (and W/S) walk the list rows AS SHOWN. Rows stay put after a
       placement until the list re-renders (a photo that stops matching the
@@ -495,7 +504,7 @@
     visibleUrls: () => visibleTrayUrls(),
     lastSelected: () => lastSelectedUrl,
     getSelectedUrl: () => selectedUrl,
-    refreshMeta, renderTray,
+    refreshMeta, renderTray, setTodoOnly,
     listUrls: () => trayUrls.slice(),
   };
 })();

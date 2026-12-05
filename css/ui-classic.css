@@ -125,3 +125,27 @@ html[data-ui="classic"] #cl-mapctl .cl-nav { pointer-events: none; }
 html[data-ui="classic"] #cl-mapctl .cl-nav > * { pointer-events: auto; }
 html[data-ui="classic"] #cl-tools .cl-row { pointer-events: none; }
 html[data-ui="classic"] #cl-tools .cl-row > * { pointer-events: auto; }
+
+/* ====================================================================
+   Classic on a phone (js/phone.js): the map fills the screen; the photo,
+   the buttons and the tab bar float over it as dark glass.
+   ==================================================================== */
+html[data-ui="classic"][data-form="phone"] #ph-map { position: absolute; inset: 0; }
+html[data-ui="classic"][data-form="phone"] #ph-strip {
+  position: absolute; z-index: 6; left: 8px; right: 8px; top: 8px; height: clamp(130px, 26vh, 240px);
+  border: 1px solid var(--panel-border); border-radius: var(--r-l); box-shadow: var(--shadow);
+}
+html[data-ui="classic"][data-form="phone"] #ph-act {
+  position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-l); box-shadow: var(--shadow);
+  backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+}
+html[data-ui="classic"][data-form="phone"] #ph-tabs { background: var(--panel); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); }
+html[data-ui="classic"][data-form="phone"] .ph-screen { background: var(--surface-solid); }
+html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.cam { background: rgba(255, 255, 255, .14); }
+html[data-ui="classic"][data-form="phone"] #ph-act .ph-place.obj { background: rgba(255, 180, 84, .18); }
+html[data-ui="classic"][data-form="phone"] #ph-s-photo .insp-body { padding: 12px 14px 20px; gap: 12px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  html[data-ui="classic"][data-form="phone"] #ph-strip { right: auto; width: min(38%, 320px); height: auto; bottom: 74px; }
+  html[data-ui="classic"][data-form="phone"] #ph-act { right: auto; width: min(38%, 320px); }
+}

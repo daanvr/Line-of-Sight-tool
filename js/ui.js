@@ -262,12 +262,15 @@
     save() { LOS.save.saveEdits(); },
   };
   function policy(name, ...args) {
-    const f = (active && active.policy && active.policy[name]) || DEFAULT_POLICY[name];
+    // On a phone the dynamics are the phone layout's, whatever the design.
+    const ph = LOS.phone && LOS.phone.active() && LOS.phone.policy[name];
+    const f = ph || (active && active.policy && active.policy[name]) || DEFAULT_POLICY[name];
     return f ? f(...args) : undefined;
   }
 
   function insets() {
     const z = { top: 0, right: 0, bottom: 0, left: 0 };
+    if (LOS.phone && LOS.phone.active()) return Object.assign(z, LOS.phone.insets());
     return Object.assign(z, (active && active.insets && active.insets()) || {});
   }
 
@@ -331,6 +334,7 @@
     if (started) return;
     started = true;
     registerCoreCommands();
+    LOS.phone?.registerCommands();
 
     // One delegated listener runs every command / popover / pref control.
     document.addEventListener("click", (e) => {

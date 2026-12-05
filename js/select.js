@@ -56,6 +56,7 @@
       clickTimer = null;
       pts.push([lngLat.lng, lngLat.lat]);
       render(null);
+      LOS.bus.emit("select:points", pts.length);
     }, 220);
   }
 

@@ -73,7 +73,19 @@
     "</div>";
   }
 
+  /** On a phone: the shared phone layout (js/phone.js), the Classic way: the
+      map fills the screen, the photo and the buttons float over it, and the
+      crosshair with its two buttons is how you place. */
+  function mountPhone(ctx) {
+    LOS.phone.mount(ctx, {
+      id: "classic",
+      sheet: true, // the list slides up over the map
+      defaults: { cross: true, hold: false, joy: false, zoombar: true },
+    });
+  }
+
   function mount(ctx) {
+    if (LOS.ui.isPhone()) { mountPhone(ctx); return; }
     const body = document.body;
     const S = LOS.panel.sections;
 
@@ -174,6 +186,16 @@
         "Top right: <b>Focus</b> shows only the photo you work on, <b>Quiet</b> makes the others small, <b>Explore</b> shows everything (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>). Layers and filters are right below."],
       ["Three designs",
         "This is <b>Classic</b>. The switch under the title offers other designs of the same tool. Press <kbd>?</kbd> any time for all keys."],
+    ],
+    introPhone: [
+      ["One photo, one map",
+        "The photo you work on is on top; the map below shows where its <b>camera</b> stood (white) and where its <b>subject</b> is (orange)."],
+      ["Place with the cross",
+        "Move the map until the cross is on the spot, then tap <b>Camera here</b> or <b>Subject here</b>. The bar on the right edge zooms. <b>Save</b> writes it to Commons."],
+      ["Your photos",
+        "<b>List</b> holds the photos you work on: add a category there, or select an area (More). Swipe the photo left or right for the next one."],
+      ["More",
+        "Map levels, layers, your edits, other ways to work the map (hold and swipe, a joystick) and the other two designs are under <b>More</b>."],
     ],
   });
 })();

@@ -125,6 +125,9 @@
       else if (a === "done") coachDone();
     });
 
+    // Never shine through the big photo.
+    LOS.bus.on("viewer:open", () => $coach.classList.add("behind"));
+    LOS.bus.on("viewer:close", () => $coach.classList.remove("behind"));
     LOS.bus.on("ui:mounted", () => { if (isOpen()) render(); setTimeout(() => intro(false), 600); });
   }
 

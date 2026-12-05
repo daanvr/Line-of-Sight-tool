@@ -1039,3 +1039,4 @@ html.game-off .fx, html.game-off .fx-line, html.game-off .fx-party { display: no
 #coach .co-b button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 #coach .co-b .co-skip { margin-left: auto; background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; }
 #coach .co-b .co-skip:empty { display: none; }
+#coach.behind { display: none; }

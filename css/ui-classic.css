@@ -98,6 +98,9 @@ html[data-ui="classic"] #cl-tools {
 /* The intro card sits above the tools, not on them. */
 html[data-ui="classic"] #coach { left: 284px; bottom: 28px; }
 
+/* An open list is a state, not a mode: mark its button quietly. */
+#cl-tools [data-cmd="list.open"].active { background: var(--panel); color: var(--text); border-color: var(--accent); }
+
 /* Narrower windows: no room beside the title, so the status and the edit bar
    get their own row under it, left aligned. */
 @media (max-width: 1180px) {

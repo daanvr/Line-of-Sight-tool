@@ -50,7 +50,7 @@ html[data-ui="codex"] #modal {
   --text: #fff; --muted: #c8ccd1; --panel-border: rgba(255, 255, 255, .25);
   --ctl-bg: rgba(0, 0, 0, .5); --hover-bg: rgba(255, 255, 255, .12); --los: #a6c8ff; --accent: #a6c8ff;
   --ok-fg: #a8e6cf; --warn-fg: #ffe08a; --surface-solid: #101418; --panel: #101418;
-  background: rgba(16, 20, 24, .92);
+  background: rgba(16, 20, 24, .92); color: var(--text);
 }
 html[data-ui="codex"] body {
   overflow: hidden; font-family: var(--font); font-size: var(--font-size-small, .875rem);

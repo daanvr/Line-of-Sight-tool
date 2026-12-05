@@ -287,6 +287,14 @@ html[data-form="phone"][data-ui] #ph-app:not(.ph-listopts) #tray .titem .thide {
 html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .tactions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 12px 8px; }
 html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .tactions button { min-height: 40px; }
 html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .titem .thide { display: block !important; top: 2px; right: 4px; width: 36px; height: 30px; font-size: 13px; }
+/* With the options open there is more than a small screen holds: the whole
+   list screen scrolls as one, and Classic's sheet takes the full height. */
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray > * { flex-shrink: 0; }
+html[data-form="phone"][data-ui] #ph-app.ph-listopts #tray .titems { flex: 1 0 auto; overflow: visible; }
+@media (orientation: portrait) {
+  #ph-app.ph-sheet.ph-listopts #ph-s-list { top: calc(8px + env(safe-area-inset-top, 0px)); }
+}
 .ph-listbar .ph-opts { flex: none; padding: 0; min-width: 44px; }
 .ph-listbar .ph-opts.active { border-color: var(--accent); color: var(--accent); }
 html[data-form="phone"][data-ui] #tray .thead { padding: 4px 12px 6px; }

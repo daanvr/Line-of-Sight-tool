@@ -330,6 +330,8 @@ T.run(async ({ browser, base, live }) => {
   ok(lo.on && lo.shown.every(Boolean) && lo.acts, "List options: the filters, hiding a photo, saving the list and the Locator Tool", lo);
   await shot("06b-list-options");
   const nBefore = await ev(() => LOS.tray.visibleUrls().length);
+  const hideRoom = await ev(() => { const b = document.querySelector("#tray-items .titem:not(.selected) .thide").getBoundingClientRect(), t = document.getElementById("ph-tabs").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), tabs: Math.round(t.top) }; });
+  ok(hideRoom.bottom <= hideRoom.tabs, "with the options open the photos are still in view", hideRoom);
   await tapEl("#tray-items .titem:not(.selected) .thide", 500);
   const hid = await ev(() => ({ n: LOS.tray.visibleUrls().length, btn: getComputedStyle(document.getElementById("tray-hidden-btn")).display !== "none" }));
   ok(hid.n === nBefore - 1 && hid.btn, "a photo can be hidden from the list, and the button to show hidden photos appears", { nBefore, hid });
@@ -504,9 +506,12 @@ T.run(async ({ browser, base, live }) => {
   ok(land.phone && land.strip[2] <= land.cross[0] - 40 && land.strip[3] - land.strip[1] > 120 && land.tabsBottom <= land.ih + 1, "landscape: the photo sits beside the map, the cross stays clear of it", land);
   await ev(() => LOS.tray.selectPhoto(window.__both[1], {})); await T.sleep(500);
   await ev(() => LOS.phone.setWay("cross", true)); await T.sleep(300);
+  // On terrain the map's own round trip (screen → ground → screen) is not exact
+  // away from the middle; it is measured first, so the check is on what the app adds.
+  const rt = await ev(() => { const m = LOS.mapView.map, c = LOS.phone.crossPoint(); const b = m.project(m.unproject(c)); return { dx: Math.round(b.x - c[0]), dy: Math.round(b.y - c[1]) }; });
   await ev(() => LOS.ui.run("ph.place", "camera")); await T.sleep(700);
   const nl = await near("camera");
-  ok(nl && Math.abs(nl.dx) <= 3 && Math.abs(nl.dy) <= 3, "…and placing under the cross is still exact", nl);
+  ok(nl && Math.abs(nl.dx - rt.dx) <= 3 && Math.abs(nl.dy - rt.dy) <= 3 && Math.abs(nl.dx) <= 8 && Math.abs(nl.dy) <= 8, "…and placing under the cross is still exact", { placed: nl, mapRoundTrip: rt });
   await shot("15-landscape");
   await ev(() => { for (let i = 0; i < 40 && LOS.store.dirtyRecs().length; i++) LOS.edit.undo(); });
   await ev((d) => Object.keys(d).forEach((k) => LOS.phone.setWay(k, d[k])), DEFAULTS[ui]);

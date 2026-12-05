@@ -273,7 +273,7 @@ A phone layout is used when the window is under 760 px wide or its short side is
 | --- | --- |
 | **Edit** (default) | The selected photo on top (you only look at it): thumbnail, title, position in the list, a chip for each of the two locations. The map below (you touch it). Swipe the photo left or right for the next or previous photo; a tap on it opens the Photo screen. Undo, the two place buttons and Save at the bottom. |
 | **Photo** | The inspector: the photo large (pinch to zoom, drag when zoomed, tap to zoom back), its two locations, distance and direction, previous / next, related photos, Commons. |
-| **List** | The selection, minimal: thumbnail, title, the two status badges; a *Needs work only* switch (on by default), *Area*, *Saved lists*, and an options button for the rest (filters, hide a photo, save the list, Locator Tool). A tap on a row selects it and returns to Edit. |
+| **List** | The selection, minimal: thumbnail, title, the two status badges; a *Needs work only* switch (on by default), *Area*, *Saved lists*, and an options button for the rest (filters, hide a photo, save the list, Locator Tool); with the options open the whole screen scrolls as one, and Classic's sheet takes the full height. A tap on a row selects it and returns to Edit. |
 | **Gallery** | Related photos of the selected photo; the tab bar stays. |
 | **More** | Find a place; add photos (select an area, saved lists, empty the list); map (level, interaction in Quiet, basemap and layers, filters); the edits (edit bar, failed saves, edit list); touch controls; settings and the Wikimedia account (sign in, sign out); the design switch; how it works, keys, what's new, wishes. |
 

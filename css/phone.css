@@ -340,7 +340,9 @@ html[data-form="phone"][data-ui] #editbar {
 html[data-form="phone"][data-ui] #edit-toggle, html[data-form="phone"][data-ui] #edit-undo, html[data-form="phone"][data-ui] #edit-redo,
 html[data-form="phone"][data-ui] #edit-list-btn, html[data-form="phone"][data-ui] #save-btn, html[data-form="phone"][data-ui] #editlist-close { display: none !important; }
 html[data-form="phone"][data-ui] #editbar .count { flex: 1; min-width: 0; text-align: left; font-size: 14px; font-weight: 600; }
-html[data-form="phone"][data-ui] #editbar .note { flex-basis: 100%; max-width: none; font-size: 12px; }
+html[data-form="phone"][data-ui] #editbar .note { flex-basis: 100%; max-width: none; }
+/* Not for a note a design rewords (Codex hides the original text with font-size 0). */
+html[data-form="phone"][data-ui] #editbar .note:not([data-cx-text]) { font-size: 12px; }
 html[data-form="phone"][data-ui] #editbar #retry-btn, html[data-form="phone"][data-ui] #editbar #fail-btn, html[data-form="phone"][data-ui] #editbar #auth-btn { min-height: 40px; min-width: 44px; }
 html[data-form="phone"][data-ui] #editlist, html[data-form="phone"][data-ui] #savefail {
   position: static; transform: none; width: auto; max-width: none; max-height: none; flex: none; margin: 0 0 8px;

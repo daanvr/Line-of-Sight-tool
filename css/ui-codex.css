@@ -491,7 +491,8 @@ html[data-ui="codex"][data-form="phone"] .ph-tab.active { color: var(--color-pro
 html[data-ui="codex"][data-form="phone"] .ph-tab .cdx-icon { color: inherit; }
 html[data-ui="codex"][data-form="phone"] .ph-screen { background: var(--background-color-base, #fff); }
 html[data-ui="codex"][data-form="phone"] .ph-sec h3 { font-size: var(--font-size-small, .875rem); text-transform: none; letter-spacing: 0; color: var(--color-base, #202122); }
-html[data-ui="codex"][data-form="phone"] .ph-mhead b { font-family: var(--font-family-serif, 'Linux Libertine', Georgia, serif); font-weight: 400; font-size: 1.375rem; }
+/* The header already carries the name. */
+html[data-ui="codex"][data-form="phone"] .ph-mhead b { display: none; }
 html[data-ui="codex"][data-form="phone"] .ph-row .ph-rt b { font-size: var(--font-size-medium, 1rem); font-weight: 400; }
 html[data-ui="codex"][data-form="phone"] .ph-sw { border-color: var(--border-color-interactive, #72777d); background: var(--background-color-interactive-subtle, #f8f9fa); }
 html[data-ui="codex"][data-form="phone"] .ph-sw::after { background: var(--color-subtle, #54595d); }

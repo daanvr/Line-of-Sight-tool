@@ -163,7 +163,7 @@ T.run(async ({ browser, base, live }) => {
   // Move the map (a touch pan), then the subject.
   const f0 = await free(0.5, 0.5);
   const c0 = await ev(() => LOS.mapView.map.getCenter().toArray());
-  await drag(f0.x, f0.y, f0.x - 70, f0.y - 40, { steps: 6, stepMs: 25 });
+  await drag(f0.x, f0.y, f0.x - 70, f0.y - 40, { steps: 10, stepMs: 35 });
   await T.sleep(900);
   const c1 = await ev(() => LOS.mapView.map.getCenter().toArray());
   ok(Math.abs(c1[0] - c0[0]) + Math.abs(c1[1] - c0[1]) > 1e-5, "a one-finger drag pans the map", { c0, c1 });
@@ -292,7 +292,7 @@ T.run(async ({ browser, base, live }) => {
   await ts.touchEnd(); await T.sleep(400);
   ok(await ev((n) => LOS.edit.appliedCount() === n && !/show/.test(document.getElementById("ph-hold").className.replace("done", "")), before.n + 2), "letting go in the middle places nothing");
   const cq0 = await ev(() => LOS.mapView.map.getCenter().toArray());
-  await drag(h3.x, h3.y, h3.x - 80, h3.y, { steps: 5, stepMs: 20 });
+  await drag(h3.x, h3.y, h3.x - 80, h3.y, { steps: 8, stepMs: 30 });
   await T.sleep(800);
   const cq = await ev(() => ({ c: LOS.mapView.map.getCenter().toArray(), n: LOS.edit.appliedCount() }));
   ok(Math.abs(cq.c[0] - cq0[0]) > 1e-6 && cq.n === before.n + 2, "a quick drag still pans the map and places nothing");

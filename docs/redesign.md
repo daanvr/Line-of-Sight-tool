@@ -277,7 +277,7 @@ A phone layout is used when the window is under 760 px wide or its short side is
 | **Gallery** | Related photos of the selected photo; the tab bar stays. |
 | **More** | Find a place; add photos (select an area, saved lists, empty the list); map (level, interaction in Quiet, basemap and layers, filters); the edits (edit bar, failed saves, edit list); touch controls; settings; the design switch; how it works, keys, what's new, wishes. |
 
-A tool that needs the map (placing from the Photo screen or with `Q` / `E`, selecting an area) switches to Edit and shows a **banner** over the map with the instruction and its buttons: *Place here* (at the cross) and *Cancel*; for an area *Add corner* (at the cross), *Finish* and *Cancel*. Taps on the map work too.
+A tool that needs the map (placing from the Photo screen or with `Q` / `E`, selecting an area) switches to Edit and shows a **banner** in place of the action row, in the thumb zone, with the instruction and its buttons: *Place here* (at the cross) and *Cancel*; for an area *Add corner* (at the cross), *Finish* and *Cancel*. Taps on the map work too. Edit mode that a placement switched on is switched off again when it is done, so nothing stays draggable behind your back (dragging a point needs a mouse anyway; with a finger you place again).
 
 **The four touch controls.** All four exist in every design; each has a switch under More, remembered per design.
 

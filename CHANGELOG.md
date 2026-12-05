@@ -33,8 +33,8 @@ next to the title to see this list and open an older version.
   the four touch controls (each with a switch, remembered per design),
   settings, the design switch, help.
 - A tool that needs the map (placing from the Photo screen, selecting an area)
-  shows a banner over the map with *Place here* / *Add corner*, *Finish* and
-  *Cancel*, so it can be done with the cross or with taps.
+  puts its instruction and buttons in the thumb zone: *Place here* / *Add
+  corner*, *Finish* and *Cancel*, so it can be done with the cross or with taps.
 - The three designs differ on a phone too:
   - **Classic**: the map fills the screen and the photo, the buttons and the
     tab bar float over it; crosshair and zoom bar on; the list is a sheet over

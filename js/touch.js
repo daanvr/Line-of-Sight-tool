@@ -159,7 +159,7 @@
 
   function holdSwipe(mapEl, map, opts) {
     const s = scope();
-    let id = null, x0 = 0, y0 = 0, timer = 0, active = false, side = null, lastType = "mouse", swallowUntil = 0;
+    let id = null, x0 = 0, y0 = 0, t0 = 0, timer = 0, active = false, side = null, lastType = "mouse", swallowUntil = 0;
     const handlers = () => [map.dragPan, map.touchZoomRotate, map.touchPitch, map.dragRotate].filter(Boolean);
     let disabled = [];
 
@@ -183,7 +183,7 @@
       }
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target.closest && !e.target.closest(".mapboxgl-canvas-container")) return; // a control on the map
-      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; side = null;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = stamp(e); side = null;
       timer = setTimeout(() => {
         timer = 0;
         if (id === null) return;
@@ -200,6 +200,13 @@
       const dx = e.clientX - x0, dy = e.clientY - y0;
       if (!active) {
         if (Math.hypot(dx, dy) > HOLD.slop) reset(); // it is a pan
+        return;
+      }
+      // The finger had already moved away before the hold time was up, but the
+      // page was too busy to see it in time: it was a pan, not a hold.
+      if (stamp(e) - t0 < HOLD.ms && Math.hypot(dx, dy) > HOLD.slop) {
+        if (opts.cancel) opts.cancel();
+        reset();
         return;
       }
       const next = dx <= -HOLD.side ? "left" : dx >= HOLD.side ? "right" : null;
